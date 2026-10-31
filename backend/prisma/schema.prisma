@@ -1,0 +1,129 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountType {
+  cash
+  bank
+  credit_card
+  wallet
+}
+
+enum TransactionType {
+  income
+  expense
+  transfer
+}
+
+enum CategoryType {
+  income
+  expense
+}
+
+enum TransactionSource {
+  manual
+  upi
+  sms
+  ocr
+  import_csv
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  password     String
+  currency     String        @default("INR")
+  createdAt    DateTime      @default(now())
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
+  refreshTokens RefreshToken[]
+
+}
+
+model Account {
+  id           Int           @id @default(autoincrement())
+  userId       Int
+  user         User          @relation(fields: [userId], references: [id])
+  name         String
+  type         AccountType
+  balance      Decimal         @default(0) @db.Decimal(12, 2)
+  currency     String        @default("INR")
+  icon         String?
+  color        String?
+  isArchived   Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  transactions Transaction[] @relation("AccountTransactions")
+  transfersTo  Transaction[] @relation("TransferToAccount")
+}
+
+model Category {
+  id           Int             @id @default(autoincrement())
+  userId       Int?
+  user         User?           @relation(fields: [userId], references: [id])
+  name         String
+  type         CategoryType
+  icon         String?
+  color        String?
+  createdAt    DateTime        @default(now())
+  transactions Transaction[]
+  budgets      Budget[]
+}
+
+model Transaction {
+  id          Int               @id @default(autoincrement())
+  userId      Int
+  user        User              @relation(fields: [userId], references: [id])
+  accountId   Int
+  account     Account           @relation("AccountTransactions", fields: [accountId], references: [id])
+  toAccountId Int?
+  toAccount   Account?          @relation("TransferToAccount", fields: [toAccountId], references: [id])
+  categoryId  Int
+  category    Category          @relation(fields: [categoryId], references: [id])
+  type        TransactionType
+  amount      Decimal           @db.Decimal(12, 2)
+  note        String?
+  merchant    String?
+  date        DateTime          @default(now())
+  source      TransactionSource @default(manual)
+  createdAt   DateTime          @default(now())
+
+  @@index([userId, date, id])
+
+}
+
+model Budget {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id])
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id])
+  amount     Decimal  @db.Decimal(12, 2)
+  month      Int
+  year       Int
+  createdAt  DateTime @default(now())
+}
+
+
+
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}

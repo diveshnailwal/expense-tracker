@@ -1,0 +1,22 @@
+import { createApi, type Tokens, type TokenStorage } from '@expense/api-client'
+import Constants from 'expo-constants'
+import * as SecureStore from 'expo-secure-store'
+
+const TOKENS_KEY = 'auth.tokens'
+
+// Tokens go in the OS keychain (iOS) / keystore (Android), not plain app storage
+const storage: TokenStorage = {
+  get: async () => {
+    const raw = await SecureStore.getItemAsync(TOKENS_KEY)
+    return raw ? (JSON.parse(raw) as Tokens) : null
+  },
+  set: (tokens) => SecureStore.setItemAsync(TOKENS_KEY, JSON.stringify(tokens)),
+  clear: () => SecureStore.deleteItemAsync(TOKENS_KEY)
+}
+
+// In dev, Metro runs on the Mac — so the Mac's LAN IP is in hostUri (e.g. "192.168.1.5:8081").
+// The API runs on the same Mac, port 5000. Set EXPO_PUBLIC_API_URL to override (e.g. production).
+const devHost = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost'
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost}:5000/api`
+
+export const api = createApi({ baseURL: API_URL, storage })

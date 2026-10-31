@@ -20,6 +20,11 @@ app.use('/api/transactions', transactionRoutes)
 app.use('/api/budgets', budgetRoutes)
 app.use('/api/reports', reportRoutes)
 
+// Lets clients (and later the deploy platform) check the API is up
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok' })
+})
+
 app.get('/', (_req, res) => {
   res.json({ message: 'Expense Tracker API is running' })
 })

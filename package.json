@@ -10,7 +10,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "mobile": "pnpm --filter @expense/shared build && pnpm --filter @expense/mobile start"
+    "mobile": "turbo build --filter=@expense/mobile^... && pnpm --filter @expense/mobile start"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -15,7 +15,5 @@ export const updateAccountSchema = createAccountSchema
   .pick({ name: true, icon: true, color: true })
   .partial()
 
-
-
 export type CreateAccountInput = z.infer<typeof createAccountSchema>
 export type UpdateAccountInput = z.infer<typeof updateAccountSchema>

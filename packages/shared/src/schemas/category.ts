@@ -12,7 +12,5 @@ export const categoryQuerySchema = z.object({
   type: z.enum(CategoryType).optional()
 })
 
-
-
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>
 export type CategoryQuery = z.infer<typeof categoryQuerySchema>

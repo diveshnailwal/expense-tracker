@@ -1,5 +1,10 @@
 import { Router } from 'express'
-import { createAccount, getAccounts, updateAccount, archiveAccount } from '../controllers/accountController'
+import {
+  createAccount,
+  getAccounts,
+  updateAccount,
+  archiveAccount
+} from '../controllers/accountController'
 import authMiddleware from '../middleware/auth'
 
 const router = Router()

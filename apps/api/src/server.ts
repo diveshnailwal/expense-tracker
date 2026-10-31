@@ -8,7 +8,6 @@ import budgetRoutes from './routes/budget'
 import reportRoutes from './routes/report'
 import { notFoundHandler, errorHandler } from './middleware/errorHandler'
 
-
 const app = express()
 
 app.use(cors())
@@ -28,6 +27,5 @@ app.get('/', (_req, res) => {
 // Must be registered LAST — after every route
 app.use(notFoundHandler)
 app.use(errorHandler)
-
 
 export default app

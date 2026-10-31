@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { TransactionType, TransactionSource } from '../enums'
-import { amountSchema} from './common'
+import { amountSchema } from './common'
 
 const id = z.coerce.number().int().positive()
 
@@ -43,7 +43,6 @@ export const transactionQuerySchema = z.object({
   cursor: z.string().optional(), // nextCursor from the previous page
   limit: z.coerce.number().int().min(1).max(100).default(20)
 })
-
 
 // Types inferred from the schemas — services use these, so input shape lives in one place
 export type CreateTransactionInput = z.infer<typeof createTransactionSchema>

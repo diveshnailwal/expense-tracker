@@ -6,7 +6,7 @@ import type {
   CreateTransactionInput,
   UpdateTransactionInput,
   TransactionQuery
-} from '../schemas/transaction'
+} from '@expense/shared'
 
 import { encodeCursor, decodeCursor } from '../utils/cursor'
 

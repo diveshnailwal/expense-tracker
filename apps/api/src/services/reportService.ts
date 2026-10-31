@@ -1,6 +1,6 @@
 import prisma from '../lib/prisma'
 import { Prisma } from '../generated/prisma/client'
-import type { MonthYearQuery } from '../schemas/common'
+import type { MonthYearQuery } from '@expense/shared'
 
 const ZERO = new Prisma.Decimal(0)
 

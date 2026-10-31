@@ -2,8 +2,8 @@ import prisma from '../lib/prisma'
 import { Prisma } from '../generated/prisma/client'
 import { AppError } from '../utils/AppError'
 import { findAccessibleCategory } from '../utils/ownership'
-import type { CreateBudgetInput, UpdateBudgetInput } from '../schemas/budget'
-import type { MonthYearQuery } from '../schemas/common'
+import type { CreateBudgetInput, UpdateBudgetInput } from '@expense/shared'
+import type { MonthYearQuery } from '@expense/shared'
 
 export const createBudget = async (userId: number, input: CreateBudgetInput) => {
   const { categoryId, month, year } = input

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { TransactionType, TransactionSource } from '../generated/prisma/client'
+import { TransactionType, TransactionSource } from '../enums'
 import { amountSchema} from './common'
 
 const id = z.coerce.number().int().positive()

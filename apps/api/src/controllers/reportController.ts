@@ -1,6 +1,6 @@
 import { Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
-import { monthYearQuerySchema } from '../schemas/common'
+import { monthYearQuerySchema } from '@expense/shared'
 import * as reportService from '../services/reportService'
 
 // GET /api/reports/summary

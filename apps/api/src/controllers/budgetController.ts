@@ -1,7 +1,7 @@
 import { Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
-import { idParamSchema, monthYearQuerySchema } from '../schemas/common'
-import { createBudgetSchema, updateBudgetSchema } from '../schemas/budget'
+import { idParamSchema, monthYearQuerySchema } from '@expense/shared'
+import { createBudgetSchema, updateBudgetSchema } from '@expense/shared'
 import * as budgetService from '../services/budgetService'
 
 // POST /api/budgets

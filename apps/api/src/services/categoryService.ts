@@ -1,6 +1,6 @@
 import prisma from '../lib/prisma'
 import { AppError } from '../utils/AppError'
-import type { CreateCategoryInput, CategoryQuery } from '../schemas/category'
+import type { CreateCategoryInput, CategoryQuery } from '@expense/shared'
 
 export const createCategory = (userId: number, input: CreateCategoryInput) =>
   prisma.category.create({ data: { ...input, userId } })

@@ -1,7 +1,7 @@
 import { Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
-import { idParamSchema } from '../schemas/common'
-import { createCategorySchema, categoryQuerySchema } from '../schemas/category'
+import { idParamSchema } from '@expense/shared'
+import { createCategorySchema, categoryQuerySchema } from '@expense/shared'
 import * as categoryService from '../services/categoryService'
 
 // POST /api/categories

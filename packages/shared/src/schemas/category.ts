@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CategoryType } from '../generated/prisma/client'
+import { CategoryType } from '../enums'
 
 export const createCategorySchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(50),

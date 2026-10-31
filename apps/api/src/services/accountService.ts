@@ -1,7 +1,7 @@
 import prisma from '../lib/prisma'
 import { Prisma } from '../generated/prisma/client'
 import { findOwnedAccount } from '../utils/ownership'
-import type { CreateAccountInput, UpdateAccountInput } from '../schemas/account'
+import type { CreateAccountInput, UpdateAccountInput } from '@expense/shared'
 
 export const createAccount = (userId: number, input: CreateAccountInput) =>
   prisma.account.create({

@@ -1,7 +1,7 @@
 import { Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
-import { idParamSchema } from '../schemas/common'
-import { createAccountSchema, updateAccountSchema } from '../schemas/account'
+import { idParamSchema } from '@expense/shared'
+import { createAccountSchema, updateAccountSchema } from '@expense/shared'
 import * as accountService from '../services/accountService'
 
 // POST /api/accounts

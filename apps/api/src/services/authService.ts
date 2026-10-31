@@ -5,7 +5,7 @@ import prisma from '../lib/prisma'
 import { Prisma, User } from '../generated/prisma/client'
 import { AppError } from '../utils/AppError'
 import { DEFAULT_CATEGORIES } from '../constants/defaultCategories'
-import type { RegisterInput, LoginInput } from '../schemas/auth'
+import type { RegisterInput, LoginInput } from '@expense/shared'
 
 const ACCESS_TOKEN_TTL = '15m'
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000 // 30 days

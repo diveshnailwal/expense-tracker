@@ -1,6 +1,6 @@
 import { Request, Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
-import { registerSchema, loginSchema, refreshTokenSchema } from '../schemas/auth'
+import { registerSchema, loginSchema, refreshTokenSchema } from '@expense/shared'
 import * as authService from '../services/authService'
 
 // POST /api/auth/register

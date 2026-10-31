@@ -13,7 +13,7 @@
       "dependsOn": ["^build", "db:generate"]
     },
     "dev": {
-      "dependsOn": ["db:generate"],
+      "dependsOn": ["^build", "db:generate"],
       "cache": false,
       "persistent": true
     }

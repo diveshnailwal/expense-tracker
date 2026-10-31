@@ -1,11 +1,11 @@
 import { Response } from 'express'
 import { AuthRequest } from '../middleware/auth'
-import { idParamSchema } from '../schemas/common'
+import { idParamSchema } from '@expense/shared'
 import {
   createTransactionSchema,
   updateTransactionSchema,
   transactionQuerySchema
-} from '../schemas/transaction'
+} from '@expense/shared'
 import * as transactionService from '../services/transactionService'
 
 // Controller = HTTP only: parse input → call service → send response

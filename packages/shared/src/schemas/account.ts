@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AccountType } from '../generated/prisma/client'
+import { AccountType } from '../enums'
 import { balanceSchema } from './common'
 
 export const createAccountSchema = z.object({

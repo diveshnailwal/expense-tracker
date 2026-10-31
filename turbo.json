@@ -16,6 +16,9 @@
       "dependsOn": ["^build", "db:generate"],
       "cache": false,
       "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^build", "db:generate"]
     }
   }
 }

@@ -1,0 +1,5 @@
+**/generated/**
+**/dist/**
+**/.turbo/**
+pnpm-lock.yaml
+**/migrations/**

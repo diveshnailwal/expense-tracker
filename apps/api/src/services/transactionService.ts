@@ -10,11 +10,12 @@ import type {
 
 import { encodeCursor, decodeCursor } from '../utils/cursor'
 
-
-const PAGE_SIZE = 20
-
 // Relations returned with every transaction
-const withRelations = { account: true, toAccount: true, category: true } satisfies Prisma.TransactionInclude
+const withRelations = {
+  account: true,
+  toAccount: true,
+  category: true
+} satisfies Prisma.TransactionInclude
 
 // ---------- Balance logic (the only place that knows how a transaction moves money) ----------
 
@@ -26,7 +27,9 @@ type BalanceInput = {
 }
 
 // Pure function: which account changes by how much. No DB here, so it's easy to unit test.
-export const balanceChanges = (t: BalanceInput): Array<[accountId: number, delta: Prisma.Decimal]> => {
+export const balanceChanges = (
+  t: BalanceInput
+): Array<[accountId: number, delta: Prisma.Decimal]> => {
   switch (t.type) {
     case 'income':
       return [[t.accountId, t.amount]]
@@ -143,7 +146,6 @@ export const listTransactions = async (userId: number, query: TransactionQuery) 
   return { items, nextCursor: hasMore ? encodeCursor(last) : null }
 }
 
-
 export const getTransaction = async (userId: number, id: number) => {
   const transaction = await prisma.transaction.findFirst({
     where: { id, userId },
@@ -153,7 +155,11 @@ export const getTransaction = async (userId: number, id: number) => {
   return transaction
 }
 
-export const updateTransaction = async (userId: number, id: number, input: UpdateTransactionInput) => {
+export const updateTransaction = async (
+  userId: number,
+  id: number,
+  input: UpdateTransactionInput
+) => {
   const existing = await findOwnedTransaction(userId, id)
   if (input.categoryId) await findAccessibleCategory(userId, input.categoryId)
 

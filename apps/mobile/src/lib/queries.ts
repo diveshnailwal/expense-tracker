@@ -1,5 +1,5 @@
 import { qk } from '@expense/api-client'
-import type { CategoryQuery } from '@expense/shared'
+import type { CategoryQuery, MonthYearQuery } from '@expense/shared'
 import { useQuery } from '@tanstack/react-query'
 import { api } from './api'
 
@@ -15,3 +15,10 @@ export const useCategories = (query: CategoryQuery = {}) =>
     queryFn: () => api.categories.list(query),
     staleTime: FIVE_MIN
   })
+
+// Home: balance, this month's totals, last 5 transactions — one request
+export const useSummary = () =>
+  useQuery({ queryKey: qk.reports.summary, queryFn: () => api.reports.summary() })
+
+export const useBudgets = (period: Required<MonthYearQuery>) =>
+  useQuery({ queryKey: qk.budgets.list(period), queryFn: () => api.budgets.list(period) })

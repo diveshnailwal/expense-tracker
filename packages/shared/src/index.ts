@@ -1,5 +1,7 @@
 // Public API of @expense/shared — import everything from '@expense/shared'
+export * from './dates'
 export * from './enums'
+export * from './money'
 export * from './schemas/common'
 export * from './schemas/auth'
 export * from './schemas/account'

@@ -1,10 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { loginSchema } from '@expense/shared'
 import { Link } from 'expo-router'
-import { Controller, useForm } from 'react-hook-form'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useForm } from 'react-hook-form'
+import { StyleSheet, Text, View } from 'react-native'
+import { Button } from '@/components/Button'
+import { FormInput } from '@/components/FormInput'
 import { applyApiErrors } from '@/lib/form-errors'
 import { login } from '@/lib/session'
+import { colors } from '@/theme'
 
 export default function LoginScreen() {
   const {
@@ -31,57 +34,26 @@ export default function LoginScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Welcome back</Text>
 
-      <Controller
+      <FormInput
         control={control}
         name="email"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
-            style={styles.input}
-            placeholder="Email"
-            placeholderTextColor="#6B7280"
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            value={value}
-            onChangeText={onChange}
-            onBlur={onBlur}
-          />
-        )}
+        placeholder="Email"
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
       />
-      {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
-
-      <Controller
+      <FormInput
         control={control}
         name="password"
-        render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
-            style={styles.input}
-            placeholderTextColor="#6B7280"
-            placeholder="Password"
-            secureTextEntry
-            autoComplete="current-password"
-            value={value}
-            onChangeText={onChange}
-            onBlur={onBlur}
-            onSubmitEditing={() => void onSubmit()}
-          />
-        )}
+        placeholder="Password"
+        secureTextEntry
+        autoComplete="current-password"
+        onSubmitEditing={() => void onSubmit()}
       />
-      {errors.password && <Text style={styles.error}>{errors.password.message}</Text>}
 
       {errors.root && <Text style={styles.error}>{errors.root.message}</Text>}
 
-      <Pressable
-        style={[styles.button, isSubmitting && styles.buttonDisabled]}
-        onPress={() => void onSubmit()}
-        disabled={isSubmitting}
-      >
-        {isSubmitting ? (
-          <ActivityIndicator color="white" />
-        ) : (
-          <Text style={styles.buttonText}>Log in</Text>
-        )}
-      </Pressable>
+      <Button title="Log in" loading={isSubmitting} onPress={() => void onSubmit()} />
 
       <Link href="/register" replace style={styles.link}>
         New here? Create an account
@@ -92,24 +64,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', gap: 12, padding: 24 },
-  title: { fontSize: 28, fontWeight: '700', marginBottom: 12 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16
-  },
-  error: { color: '#DC2626' },
-  button: {
-    backgroundColor: '#2563EB',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 8
-  },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: 'white', fontWeight: '600', fontSize: 16 },
-  link: { color: '#2563EB', textAlign: 'center', marginTop: 8 }
+  title: { fontSize: 28, fontWeight: '700', marginBottom: 12, color: colors.text },
+  error: { color: colors.expense },
+  link: { color: colors.primary, textAlign: 'center', marginTop: 8 }
 })

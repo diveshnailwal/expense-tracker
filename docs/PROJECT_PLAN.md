@@ -1,7 +1,7 @@
 # Expense Tracker — Project Plan & Status
 
 > **Read this first in every new chat.** It is the single source of truth for what is built, how it is built, what is left, and how we work.
-> Last updated: 2026-12-13 · Latest commit: Step 3 (fill in the hash after the commit)
+> Last updated: 2026-12-21 · Latest commit: Step 4.4 (`9c41271`); Step 4.5–4.6 not committed yet
 
 ---
 
@@ -178,11 +178,12 @@ Dev data in the real DB: user `john@example.com` (id 1) with Cash (id 1) and HDF
 
 ### Phase 2 — Mobile (in progress)
 
-| Commit    | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `325008a` | **Step 1:** Expo app `apps/mobile` (SDK 58, expo-router, blank template), uses `@expense/shared`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `9193e00` | **Step 2:** `packages/api-client` (axios, single-flight token refresh, `NO_REFRESH` list, offline ≠ logout, `TokenStorage` injected), `GET /api/health`, mobile `src/lib/api.ts` (SecureStore; base URL = Mac LAN IP from `Constants.expoConfig.hostUri`, port 5000, or `EXPO_PUBLIC_API_URL`). The current `index.tsx` is a **temporary** "Check API" screen                                                                                                                                                                                                                                                                                                               |
-| _(hash)_  | **Step 3:** Auth. Zustand `auth-store` (`loading/signedIn/signedOut`), `session.ts` (`restoreSession`: tokens present but `/me` fails offline → stay signed in with `user: null`), `onSessionExpired` → `signOut()`. Root `_layout`: splash held until status is known, `Stack.Protected` guards with `redirectTo="/login"`. `(auth)/login`, `(auth)/register` (react-hook-form + `zodResolver(shared schema)`, `<Link replace>` between them). `api-client` `toApiError()` → `{ status (null = offline), message, fieldErrors }`; mobile `applyApiErrors()` puts 400 field errors under inputs, everything else in `errors.root`. Temporary `(app)/index` home with logout |
+| Commit               | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `325008a`            | **Step 1:** Expo app `apps/mobile` (SDK 58, expo-router, blank template), uses `@expense/shared`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `9193e00`            | **Step 2:** `packages/api-client` (axios, single-flight token refresh, `NO_REFRESH` list, offline ≠ logout, `TokenStorage` injected), `GET /api/health`, mobile `src/lib/api.ts` (SecureStore; base URL = Mac LAN IP from `Constants.expoConfig.hostUri`, port 5000, or `EXPO_PUBLIC_API_URL`). The current `index.tsx` is a **temporary** "Check API" screen                                                                                                                                                                                                                                                                                                               |
+| `f71c850`            | **Step 3:** Auth. Zustand `auth-store` (`loading/signedIn/signedOut`), `session.ts` (`restoreSession`: tokens present but `/me` fails offline → stay signed in with `user: null`), `onSessionExpired` → `signOut()`. Root `_layout`: splash held until status is known, `Stack.Protected` guards with `redirectTo="/login"`. `(auth)/login`, `(auth)/register` (react-hook-form + `zodResolver(shared schema)`, `<Link replace>` between them). `api-client` `toApiError()` → `{ status (null = offline), message, fieldErrors }`; mobile `applyApiErrors()` puts 400 field errors under inputs, everything else in `errors.root`. Temporary `(app)/index` home with logout |
+| `a8013f5` → _(hash)_ | **Step 4:** React Query. `src/lib/query-client.ts` (staleTime 30s, no retry on 4xx, max 2 retries offline/5xx, mutations never retry, `focusManager` on `AppState`); `queryClient.clear()` inside `signOut`. api-client: response types in `types.ts` (`Money`/`IsoDate` = string; checked against the Prisma return types), modules `accounts`, `categories`, `transactions` (`TxFilter` + `PageParams`, empty `q` stripped), `budgets` (`list` requires month+year), `reports`; `qk` query keys in `query-keys.ts` (`.all` prefixes for invalidation). Mobile `src/lib/queries.ts` (`useAccounts`, `useCategories`, 5 min staleTime); temporary home lists accounts       |
 
 ---
 
@@ -194,30 +195,11 @@ Do these **in order, one per session-step**.
 
 Done (see the Phase 2 table in §7). Open follow-up: login and register repeat the same input/`Controller` code; extract a `FormInput` component when the next form (add expense) arrives.
 
-### Step 4 — React Query + endpoints in api-client ⬅️ NEXT
+### Step 4 — React Query + endpoints in api-client ✅
 
-Sub-items, one at a time:
+Done (see the Phase 2 table in §7). Invalidate after a write with the `.all` keys, e.g. `qk.transactions.all`, `qk.accounts`, `qk.reports.all`, `qk.budgets.all`. Known API quirk: `/reports/category-breakdown` types `category` as required, the server uses `find()` (FK makes it always present).
 
-1. `QueryClientProvider` in the root layout + default options; clear the query cache on logout / session expiry (next user must not see old data) ⬅️ NEXT
-2. Response types in api-client (money = `string`, dates = ISO `string`)
-3. Endpoint modules: `accounts`, `categories`
-4. `transactions` (filters + cursor → `{ items, nextCursor }`)
-5. `budgets`, `reports`
-6. Query keys `qk` + a first real `useQuery` to prove the wiring
-
-- Add a `QueryClientProvider` in the root layout.
-- In `packages/api-client`: response types (money = `string`), endpoint modules (`accounts`, `categories`, `transactions` with cursor, `budgets`, `reports`), and query keys:
-  ```ts
-  export const qk = {
-    transactions: (f?: TxFilter) => ['transactions', f] as const,
-    accounts: ['accounts'] as const,
-    categories: ['categories'] as const,
-    report: (name: string, p?: object) => ['reports', name, p] as const
-  }
-  ```
-- staleTime: 30s for lists, 5 min for categories/accounts.
-
-### Step 5 — Home screen
+### Step 5 — Home screen ⬅️ NEXT
 
 Current-month spend/income, total balance, budget progress, the 5 most recent transactions (`/reports/summary`).
 

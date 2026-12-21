@@ -3,6 +3,7 @@ import { createAuthApi } from './auth'
 import { createHttpClient, type ApiClientOptions } from './client'
 
 export type { ApiClientOptions } from './client'
+export * from './errors'
 export * from './types'
 
 // Written out explicitly: the .d.ts we publish must be able to name every type it uses

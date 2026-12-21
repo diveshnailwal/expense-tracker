@@ -1,11 +1,12 @@
 import { createApi, type Tokens, type TokenStorage } from '@expense/api-client'
 import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
+import { useAuthStore } from './auth-store'
 
 const TOKENS_KEY = 'auth.tokens'
 
 // Tokens go in the OS keychain (iOS) / keystore (Android), not plain app storage
-const storage: TokenStorage = {
+export const tokenStorage: TokenStorage = {
   get: async () => {
     const raw = await SecureStore.getItemAsync(TOKENS_KEY)
     return raw ? (JSON.parse(raw) as Tokens) : null
@@ -19,4 +20,9 @@ const storage: TokenStorage = {
 const devHost = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost'
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost}:5000/api`
 
-export const api = createApi({ baseURL: API_URL, storage })
+export const api = createApi({
+  baseURL: API_URL,
+  storage: tokenStorage,
+  // Refresh token rejected → api-client already cleared tokens; we just flip the UI to logged out
+  onSessionExpired: () => useAuthStore.getState().signOut()
+})

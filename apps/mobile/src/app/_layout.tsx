@@ -3,6 +3,8 @@ import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 import { useAuthStore } from '@/lib/auth-store'
 import { restoreSession } from '@/lib/session'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '@/lib/query-client'
 
 // Module scope (not inside the component) so it runs before the first render
 void SplashScreen.preventAutoHideAsync()
@@ -22,13 +24,15 @@ export default function RootLayout() {
   if (status === 'loading') return null
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={status === 'signedIn'} redirectTo="/login">
-        <Stack.Screen name="(app)" />
-      </Stack.Protected>
-      <Stack.Protected guard={status === 'signedOut'}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-    </Stack>
+    <QueryClientProvider client={queryClient}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={status === 'signedIn'} redirectTo="/login">
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+      </Stack>
+    </QueryClientProvider>
   )
 }

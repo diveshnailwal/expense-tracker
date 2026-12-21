@@ -1,5 +1,6 @@
 import type { PublicUser } from '@expense/api-client'
 import { create } from 'zustand'
+import { queryClient } from './query-client'
 
 type AuthStatus = 'loading' | 'signedIn' | 'signedOut'
 
@@ -16,5 +17,9 @@ export const useAuthStore = create<AuthState>()((set) => ({
   status: 'loading',
   user: null,
   signIn: (user) => set({ status: 'signedIn', user }),
-  signOut: () => set({ status: 'signedOut', user: null })
+  signOut: () => {
+    set({ status: 'signedOut', user: null })
+    // Wipe cached data, so the next user never sees the previous user's expenses
+    queryClient.clear()
+  }
 }))

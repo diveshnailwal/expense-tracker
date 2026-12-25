@@ -1,5 +1,6 @@
 import { toApiError, type TxFilter } from '@expense/api-client'
 import { FlashList } from '@shopify/flash-list'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -26,6 +27,7 @@ export default function TransactionsScreen() {
   const t = useTheme()
   const styles = useStyles()
   const insets = useSafeAreaInsets()
+  const router = useRouter()
 
   const [type, setType] = useState<TypeOption>('all')
   const [search, setSearch] = useState('')
@@ -99,12 +101,22 @@ export default function TransactionsScreen() {
           ) : (
             // Each row draws its own slice of the day's card: top corners on the first row,
             // bottom corners on the last, a divider on top of every row except the first
-            <View
-              style={[styles.card, item.first && styles.cardTop, item.last && styles.cardBottom]}
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: '/transaction/[id]', params: { id: item.tx.id } })
+              }
+              accessibilityRole="button"
+              accessibilityHint="Opens the transaction to edit"
+              style={({ pressed }) => [
+                styles.card,
+                item.first && styles.cardTop,
+                item.last && styles.cardBottom,
+                pressed && styles.cardPressed
+              ]}
             >
               {!item.first && <View style={styles.divider} />}
               <TransactionRow transaction={item.tx} showDate={false} />
-            </View>
+            </Pressable>
           )
         }
         onEndReached={loadMore}
@@ -211,6 +223,7 @@ const useStyles = makeStyles((t) => ({
   },
   cardTop: { borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg },
   cardBottom: { borderBottomLeftRadius: t.radius.lg, borderBottomRightRadius: t.radius.lg },
+  cardPressed: { backgroundColor: t.colors.surfaceMuted },
   divider: { height: 1, backgroundColor: t.colors.border },
   stale: {
     ...t.type.caption,

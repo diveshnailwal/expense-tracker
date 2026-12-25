@@ -1,7 +1,7 @@
 # Expense Tracker — Project Plan & Status
 
 > **Read this first in every new chat.** It is the single source of truth for what is built, how it is built, what is left, and how we work.
-> Last updated: 2026-12-25 · Latest commit: Step 6.2 part 1 (`b71e295`); 6.2 part 2 (layouts + Home) applied, not committed yet
+> Last updated: 2026-12-25 · Latest commit: Step 7.1–7.3 (`3f113fb`); 7.4 edit + 7.5 delete applied, not committed yet · Next: Step 8
 
 ---
 
@@ -235,7 +235,7 @@ Sub-items:
 - **Root `_layout`** and **Home** as in the §7 table.
 - Verified: typecheck, lint, Android + iOS `expo export`, contrast of every text/background pair used. **Not yet checked on a real phone**: both schemes, Android keyboard on login/register, logout confirm, pull-to-refresh.
 
-### Step 7 — Transaction list ⬅️ NEXT
+### Step 7 — Transaction list ✅
 
 `useInfiniteQuery` with `getNextPageParam: (last) => last.nextCursor`, FlashList, filters (type/account/category/date range/q), edit/delete.
 
@@ -245,12 +245,13 @@ Sub-items:
 2. Day headers ✅ (next commit). `@expense/shared` `dayKey(iso)` (local day "2026-12-21") + `formatDayHeading(iso, now)` (Today / Yesterday / "Mon, 21 Dec" / "21 Dec 2025"). `lib/group-by-day.ts` turns the flat list into heading + row items (`first`/`last` per day) and `headerIndices` for `stickyHeaderIndices`. Each row draws its slice of the day card (top corners on first, bottom on last, divider above all but first). `getItemType` = `kind`. `TransactionRow` got `showDate` (list hides it). Side padding on items, not `contentContainerStyle` (sticky header is drawn outside it)
 3. Filters ✅ (next commit). Fixed search box + type chips (All / Expenses / Income / Transfers) above the list. `lib/use-debounced-value.ts` (300 ms) → `q`. `useTransactions` uses `placeholderData: keepPreviousData` (old list stays, dimmed, while a new filter loads; `loadMore` skips while `isPlaceholderData`). Only the list area switches loading/error/list, so the search box (and keyboard) stays. New `components/Chip.tsx` (AccountPicker uses it) and `components/SearchField.tsx`. **API:** `q` also matches the category name (quick-added expenses have no note/merchant). Account / category / date-range filters: later, with a filter sheet
    - Bug fix: iOS 26 draws a see-through glass header by default and screens start behind it. `(app)/_layout` `screenOptions`: `headerStyle.backgroundColor = background` + `headerShadowVisible: false` → solid header, same color as the screen
-4. Tap a row → edit
-5. Delete
+4. Edit ✅ (next commit). Rows on the list and Home are `Pressable` → `router.push({ pathname: '/transaction/[id]', params: { id } })` (Home skips the optimistic row, id < 0). `(app)/transaction/[id].tsx` is a modal: Cancel / Save (`components/HeaderButton.tsx`) in the header so Save stays visible above the keyboard; read-only summary (type, account or `A → B`, date); RHF + zod form for amount / merchant / note + `CategoryPicker` (hidden for transfers); Save disabled until something changed. `useTransaction(id)` (`enabled` only for a valid id; `placeholderData` = the row from any cached list via new `qk.transactions.lists`, so it opens instantly). `useUpdateTransaction` is **not** optimistic: `mutateAsync`, close on success, API errors go on the form (nothing typed is lost); `refetchMoneyData()` shared with create. **Shared:** `updateTransactionSchema` note/merchant accept `null` (= clear). Editing the date: later (needs a date picker)
+5. Delete ✅ (next commit). "Delete transaction" (`Button` variant `danger`: red text on `surface`, a red tint fails light contrast at 3.8) at the end of the edit screen → `Alert` confirm → `useDeleteTransaction().mutate(tx)` + close. **Optimistic:** `cancelQueries`, snapshot every cached list (`getQueriesData(qk.transactions.lists)`) + summary, remove the row from all of them with `setQueriesData`; `onError` puts every snapshot back + alert; `onSuccess` `removeQueries` the detail; `onSettled` `refetchMoneyData`. `txLabel(tx)` names a transaction in alerts
+   - Bug fix: Android left-aligns header titles; `screenOptions.headerTitleAlign: 'center'`
 
 FlashList v2 gotchas: no `estimatedItemSize`; `contentContainerStyle` takes only padding + backgroundColor; no `key` inside `renderItem`; rows are recycled, so `useState` inside a row leaks to the next item (use `useRecyclingState`). `refetch()` on an infinite query refetches every loaded page, one after another.
 
-### Step 8 — Accounts, categories, budgets screens
+### Step 8 — Accounts, categories, budgets screens ⬅️ NEXT
 
 Budgets with progress bars (spent vs amount).
 
@@ -275,6 +276,7 @@ Add a bank account after signup (later with `last4` for SMS mapping).
 | 6   | helmet, CORS whitelist, express-rate-limit on `/auth/*` | Before the first deploy (Phase 6), or when the web app arrives (CORS)                                                                                       |
 | 11  | Reports via SQL                                         | `monthly-trend` runs 12 queries; use one `groupBy`/raw SQL with `date_trunc('month', date)`. Only `reportService.sumByType` needs to change                 |
 | 12  | pino logs + vitest/supertest tests                      | Start with a unit test of the pure `balanceChanges()`, then auth + transfer flows                                                                           |
+| —   | Category type vs transaction type                       | Create/update accept an income category on an expense. Check `category.type === tx.type` (skip for transfers) in `transactionService`                       |
 | —   | Budgets N+1                                             | `listBudgets` runs one aggregate per budget → one groupBy                                                                                                   |
 | —   | `RefreshToken` cleanup                                  | Cron (Phase 5) to delete expired/revoked rows                                                                                                               |
 | —   | Web refresh token                                       | Store it in an httpOnly cookie for web (Phase 3)                                                                                                            |

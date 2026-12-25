@@ -4,8 +4,9 @@ import { makeStyles, useTheme, withAlpha } from '@/theme'
 type Props = {
   title: string
   onPress: () => void
-  // primary = the one main action on a screen; secondary = everything else
-  variant?: 'primary' | 'secondary'
+  // primary = the one main action on a screen; secondary = everything else;
+  // danger = destroys something (delete)
+  variant?: 'primary' | 'secondary' | 'danger'
   // Shows a spinner and blocks taps, so a slow request can't be sent twice
   loading?: boolean
   disabled?: boolean
@@ -21,7 +22,11 @@ export function Button({
   const t = useTheme()
   const styles = useStyles()
   const off = loading || disabled
-  const textColor = variant === 'primary' ? t.colors.onPrimary : t.colors.primaryText
+  const textColor = {
+    primary: t.colors.onPrimary,
+    secondary: t.colors.primaryText,
+    danger: t.colors.expense
+  }[variant]
 
   return (
     <Pressable
@@ -56,6 +61,8 @@ const useStyles = makeStyles((t) => ({
   },
   primary: { backgroundColor: t.colors.primary },
   secondary: { backgroundColor: withAlpha(t.colors.primary, t.scheme === 'dark' ? 0.2 : 0.1) },
+  // Red text on the card color, not on a red tint: a tint drops light-mode contrast to 3.8
+  danger: { backgroundColor: t.colors.surface },
   pressed: { transform: [{ scale: 0.98 }], opacity: 0.9 },
   off: { opacity: 0.5 },
   text: { ...t.type.headline }

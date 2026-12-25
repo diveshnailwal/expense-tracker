@@ -151,7 +151,18 @@ export default function HomeScreen() {
             recentTransactions.map((tx, i) => (
               <Fragment key={tx.id}>
                 {i > 0 && <View style={styles.divider} />}
-                <TransactionRow transaction={tx} />
+                <Pressable
+                  onPress={() =>
+                    router.push({ pathname: '/transaction/[id]', params: { id: tx.id } })
+                  }
+                  // Negative id = the optimistic row of an expense still saving: nothing to open yet
+                  disabled={tx.id < 0}
+                  accessibilityRole="button"
+                  accessibilityHint="Opens the transaction to edit"
+                  style={({ pressed }) => pressed && styles.pressed}
+                >
+                  <TransactionRow transaction={tx} />
+                </Pressable>
               </Fragment>
             ))
           )}

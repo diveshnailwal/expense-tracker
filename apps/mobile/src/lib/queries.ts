@@ -1,6 +1,12 @@
-import { qk, type TxFilter } from '@expense/api-client'
+import { qk, type Page, type Transaction, type TxFilter } from '@expense/api-client'
 import type { CategoryQuery, MonthYearQuery } from '@expense/shared'
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+  type InfiniteData
+} from '@tanstack/react-query'
 import { api } from './api'
 
 // Accounts and categories rarely change → keep them fresh longer than the 30s default
@@ -37,3 +43,27 @@ export const useTransactions = (filter: TxFilter = {}) =>
     // (isPlaceholderData: true) until the new one arrives, instead of flashing a spinner.
     placeholderData: keepPreviousData
   })
+
+// One transaction, for the edit screen
+export const useTransaction = (id: number) => {
+  const queryClient = useQueryClient()
+
+  return useQuery({
+    queryKey: qk.transactions.detail(id),
+    queryFn: () => api.transactions.get(id),
+    // A bad id from the URL ("/transaction/abc" → NaN): don't even ask the server
+    enabled: Number.isInteger(id) && id > 0,
+    // Opened from the list: the row is already in a cached list page, so show it right
+    // away while the fresh copy loads (instead of a spinner)
+    placeholderData: () => {
+      const lists = queryClient.getQueriesData<InfiniteData<Page<Transaction>>>({
+        queryKey: qk.transactions.lists
+      })
+      for (const [, data] of lists) {
+        const found = data?.pages.flatMap((page) => page.items).find((tx) => tx.id === id)
+        if (found) return found
+      }
+      return undefined
+    }
+  })
+}

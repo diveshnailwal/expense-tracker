@@ -28,9 +28,14 @@ export const createTransactionSchema = transactionFields
     path: ['toAccountId']
   })
 
-// Changing type/account isn't supported yet — only these fields are editable
+// Changing type/account isn't supported yet — only these fields are editable.
+// note/merchant also take null = "remove it" (the user emptied the box)
 export const updateTransactionSchema = transactionFields
-  .pick({ amount: true, note: true, merchant: true, categoryId: true, date: true })
+  .pick({ amount: true, categoryId: true, date: true })
+  .extend({
+    note: z.string().trim().max(200).nullable(),
+    merchant: z.string().trim().max(100).nullable()
+  })
   .partial()
 
 export const transactionQuerySchema = z.object({

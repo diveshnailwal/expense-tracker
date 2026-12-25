@@ -1,6 +1,19 @@
-import { qk, toApiError, type Account, type Category, type Summary } from '@expense/api-client'
-import { formatMoney } from '@expense/shared'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  qk,
+  toApiError,
+  type Account,
+  type Category,
+  type Page,
+  type Summary,
+  type Transaction
+} from '@expense/api-client'
+import { formatMoney, type UpdateTransactionInput } from '@expense/shared'
+import {
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient
+} from '@tanstack/react-query'
 import { Alert } from 'react-native'
 import { api } from './api'
 
@@ -9,6 +22,16 @@ export type NewExpense = { amount: string; account: Account; category: Category 
 
 // The summary endpoint returns this many recent transactions
 const RECENT_COUNT = 5
+
+// After any transaction write: lists, balances, month totals and budget progress all change.
+// The server computes those, so we refetch them instead of faking the numbers.
+const refetchMoneyData = (queryClient: QueryClient) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: qk.transactions.all }),
+    queryClient.invalidateQueries({ queryKey: qk.accounts }),
+    queryClient.invalidateQueries({ queryKey: qk.reports.all }),
+    queryClient.invalidateQueries({ queryKey: qk.budgets.all })
+  ])
 
 // All callbacks live HERE, on useMutation, not on mutate(): the add screen closes right
 // after mutate(), and callbacks passed to mutate() are skipped once their component is gone.
@@ -69,14 +92,86 @@ export function useCreateExpense() {
       )
     },
 
-    // Success or failure: fetch the real data. Balance, month totals and budgets are
-    // computed by the server, so we don't fake those; they update a moment later.
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: qk.transactions.all }),
-        queryClient.invalidateQueries({ queryKey: qk.accounts }),
-        queryClient.invalidateQueries({ queryKey: qk.reports.all }),
-        queryClient.invalidateQueries({ queryKey: qk.budgets.all })
-      ])
+    // Success or failure: fetch the real data (balance, totals, budgets update a moment later)
+    onSettled: () => refetchMoneyData(queryClient)
   })
 }
+
+export type TransactionEdit = { id: number; input: UpdateTransactionInput }
+
+// Not optimistic, on purpose: the edit screen waits for the server and only closes on
+// success. A failed edit keeps the form open with the error, so nothing typed is lost.
+export function useUpdateTransaction() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, input }: TransactionEdit) => api.transactions.update(id, input),
+    // The server's answer is the new truth for this transaction's detail
+    onSuccess: (tx) => queryClient.setQueryData(qk.transactions.detail(tx.id), tx),
+    onSettled: () => refetchMoneyData(queryClient)
+  })
+}
+
+type TxPages = InfiniteData<Page<Transaction>>
+
+// Optimistic again: the row disappears right away and the edit screen closes.
+// If the server says no, every list and Home get their rows back, plus an alert.
+export function useDeleteTransaction() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (tx: Transaction) => api.transactions.remove(tx.id),
+
+    onMutate: async (tx) => {
+      // Refetches already on the way would land after this and bring the row back
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: qk.transactions.lists }),
+        queryClient.cancelQueries({ queryKey: qk.reports.summary })
+      ])
+
+      // Snapshot first: every cached list (one per filter) and the Home summary
+      const lists = queryClient.getQueriesData<TxPages>({ queryKey: qk.transactions.lists })
+      const summary = queryClient.getQueryData<Summary>(qk.reports.summary)
+
+      // setQueriesData (plural) updates every cached list at once, whatever its filter
+      queryClient.setQueriesData<TxPages>({ queryKey: qk.transactions.lists }, (data) =>
+        data
+          ? {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((item) => item.id !== tx.id)
+              }))
+            }
+          : data
+      )
+      if (summary) {
+        queryClient.setQueryData<Summary>(qk.reports.summary, {
+          ...summary,
+          recentTransactions: summary.recentTransactions.filter((item) => item.id !== tx.id)
+        })
+      }
+
+      return { lists, summary }
+    },
+
+    onError: (error, tx, result) => {
+      // Put every snapshot back exactly as it was
+      result?.lists.forEach(([key, data]) => queryClient.setQueryData(key, data))
+      if (result?.summary) queryClient.setQueryData(qk.reports.summary, result.summary)
+      Alert.alert(
+        'Transaction not deleted',
+        `${formatMoney(tx.amount)} · ${txLabel(tx)}. ${toApiError(error).message}`
+      )
+    },
+
+    // It's gone on the server: drop its cached detail too, nothing should show it again
+    onSuccess: (_, tx) => queryClient.removeQueries({ queryKey: qk.transactions.detail(tx.id) }),
+
+    onSettled: () => refetchMoneyData(queryClient)
+  })
+}
+
+// "Swiggy" / "Food" / "Transfer": how a transaction is named in alerts
+export const txLabel = (tx: Pick<Transaction, 'type' | 'merchant' | 'category'>) =>
+  tx.type === 'transfer' ? 'Transfer' : (tx.merchant ?? tx.category.name)

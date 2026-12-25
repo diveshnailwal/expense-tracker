@@ -14,6 +14,8 @@ export const qk = {
 
   transactions: {
     all: ['transactions'] as const,
+    // Every list, whatever its filter (not the details)
+    lists: ['transactions', 'list'] as const,
     list: (filter: TxFilter = {}) => ['transactions', 'list', filter] as const,
     detail: (id: number) => ['transactions', 'detail', id] as const
   },

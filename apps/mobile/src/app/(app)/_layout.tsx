@@ -31,6 +31,13 @@ export default function AppLayout() {
         options={{ presentation: 'modal', title: 'Edit account' }}
       />
       <Stack.Screen name="budget/new" options={{ presentation: 'modal', title: 'New budget' }} />
+      {/* Normal pushed screens (back arrow), above the tabs */}
+      <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      <Stack.Screen name="categories" options={{ title: 'Categories' }} />
+      <Stack.Screen
+        name="category/new"
+        options={{ presentation: 'modal', title: 'New category' }}
+      />
       <Stack.Screen name="budget/[id]" options={{ presentation: 'modal', title: 'Edit budget' }} />
     </Stack>
   )

@@ -27,7 +27,9 @@ export const icons = {
   search: sym('magnifyingglass', 'search'),
   clearText: sym('xmark.circle.fill', 'cancel'),
   previous: sym('chevron.left', 'chevron_left'),
-  next: sym('chevron.right', 'chevron_right')
+  next: sym('chevron.right', 'chevron_right'),
+  check: sym('checkmark', 'check'),
+  categories: sym('tag', 'sell')
 } satisfies Record<string, IconName>
 
 // One icon per account type (accounts have no icon of their own yet)
@@ -52,8 +54,24 @@ const categoryIcons: Record<string, IconName> = {
   book: sym('book', 'menu_book'),
   ellipsis: sym('ellipsis', 'more_horiz'),
   briefcase: sym('briefcase', 'work'),
-  'plus-circle': sym('plus.circle', 'add_circle')
+  'plus-circle': sym('plus.circle', 'add_circle'),
+  // Extra choices for the user's own categories (same naming style as the seeded ones)
+  coffee: sym('cup.and.saucer', 'local_cafe'),
+  fuel: sym('fuelpump', 'local_gas_station'),
+  plane: sym('airplane', 'flight'),
+  smartphone: sym('iphone', 'smartphone'),
+  wifi: sym('wifi', 'wifi'),
+  shirt: sym('tshirt', 'checkroom'),
+  gift: sym('gift', 'redeem'),
+  dumbbell: sym('dumbbell', 'fitness_center'),
+  paw: sym('pawprint', 'pets'),
+  gamepad: sym('gamecontroller', 'sports_esports'),
+  'trending-up': sym('chart.line.uptrend.xyaxis', 'trending_up'),
+  'piggy-bank': sym('banknote', 'savings')
 }
+
+// The icon picker shows every icon we can draw, in this order
+export const CATEGORY_ICON_NAMES = Object.keys(categoryIcons)
 
 export function categoryIcon(name: string | null | undefined): IconName | null {
   return (name && categoryIcons[name]) || null

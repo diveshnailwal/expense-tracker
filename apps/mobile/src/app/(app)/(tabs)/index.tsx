@@ -2,15 +2,7 @@ import { toApiError } from '@expense/api-client'
 import { currentMonth } from '@expense/shared'
 import { Link, useRouter } from 'expo-router'
 import { Fragment, useState, type ReactNode } from 'react'
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View
-} from 'react-native'
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { BalanceCard } from '@/components/BalanceCard'
 import { BudgetBar } from '@/components/BudgetBar'
@@ -22,7 +14,6 @@ import { Icon } from '@/components/Icon'
 import { TransactionRow } from '@/components/TransactionRow'
 import { useAuthStore } from '@/lib/auth-store'
 import { useBudgets, useSummary } from '@/lib/queries'
-import { logout } from '@/lib/session'
 import { makeStyles, useTheme, withAlpha } from '@/theme'
 import { icons, type IconName } from '@/theme/icons'
 
@@ -41,14 +32,6 @@ export default function HomeScreen() {
     setRefreshing(true)
     await Promise.all([summary.refetch(), budgets.refetch()])
     setRefreshing(false)
-  }
-
-  // Temporary: moves to a Settings screen later
-  const confirmLogout = () => {
-    Alert.alert('Log out?', "You'll need to log in again to see your expenses.", [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => void logout() }
-    ])
   }
 
   // First load: nothing to show yet
@@ -97,9 +80,9 @@ export default function HomeScreen() {
             </Text>
           </View>
           <Pressable
-            onPress={confirmLogout}
+            onPress={() => router.push('/settings')}
             accessibilityRole="button"
-            accessibilityLabel="Account. Double tap to log out"
+            accessibilityLabel="Settings"
             style={({ pressed }) => [
               styles.avatar,
               { backgroundColor: withAlpha(t.colors.primary, t.scheme === 'dark' ? 0.25 : 0.14) },

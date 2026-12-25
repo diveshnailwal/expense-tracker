@@ -11,6 +11,7 @@ import {
 import {
   formatMoney,
   type CreateBudgetInput,
+  type CreateCategoryInput,
   type UpdateAccountInput,
   type UpdateBudgetInput,
   type UpdateTransactionInput
@@ -248,5 +249,16 @@ export function useDeleteBudget() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: qk.budgets.all })
     }
+  })
+}
+
+// ---------- Categories ----------
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CreateCategoryInput) => api.categories.create(input),
+    // A new category only shows up in category lists (the pickers use the same keys)
+    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.categories.all })
   })
 }

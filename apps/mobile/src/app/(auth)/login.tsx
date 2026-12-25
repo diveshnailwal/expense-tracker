@@ -1,15 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { loginSchema } from '@expense/shared'
-import { Link } from 'expo-router'
 import { useForm } from 'react-hook-form'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text } from 'react-native'
+import { AuthScreen } from '@/components/AuthScreen'
 import { Button } from '@/components/Button'
 import { FormInput } from '@/components/FormInput'
 import { applyApiErrors } from '@/lib/form-errors'
 import { login } from '@/lib/session'
-import { colors } from '@/theme'
+import { makeStyles } from '@/theme'
 
 export default function LoginScreen() {
+  const styles = useStyles()
   const {
     control,
     handleSubmit,
@@ -31,13 +32,16 @@ export default function LoginScreen() {
   })
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome back</Text>
-
+    <AuthScreen
+      title="Welcome back"
+      subtitle="Log in to see where your money goes."
+      switchTo={{ prompt: 'New here?', label: 'Create an account', href: '/register' }}
+    >
       <FormInput
         control={control}
         name="email"
-        placeholder="Email"
+        label="Email"
+        placeholder="you@example.com"
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
@@ -45,7 +49,8 @@ export default function LoginScreen() {
       <FormInput
         control={control}
         name="password"
-        placeholder="Password"
+        label="Password"
+        placeholder="Your password"
         secureTextEntry
         autoComplete="current-password"
         onSubmitEditing={() => void onSubmit()}
@@ -54,17 +59,10 @@ export default function LoginScreen() {
       {errors.root && <Text style={styles.error}>{errors.root.message}</Text>}
 
       <Button title="Log in" loading={isSubmitting} onPress={() => void onSubmit()} />
-
-      <Link href="/register" replace style={styles.link}>
-        New here? Create an account
-      </Link>
-    </View>
+    </AuthScreen>
   )
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', gap: 12, padding: 24 },
-  title: { fontSize: 28, fontWeight: '700', marginBottom: 12, color: colors.text },
-  error: { color: colors.expense },
-  link: { color: colors.primary, textAlign: 'center', marginTop: 8 }
-})
+const useStyles = makeStyles((t) => ({
+  error: { ...t.type.label, color: t.colors.expense, textAlign: 'center' }
+}))

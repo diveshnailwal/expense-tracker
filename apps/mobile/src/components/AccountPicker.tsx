@@ -1,6 +1,7 @@
 import type { Account } from '@expense/api-client'
-import { Pressable, ScrollView, Text } from 'react-native'
+import { ScrollView } from 'react-native'
 import { makeStyles } from '@/theme'
+import { Chip } from './Chip'
 
 type Props = {
   accounts: Account[]
@@ -18,39 +19,19 @@ export function AccountPicker({ accounts, selectedId, onSelect }: Props) {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
     >
-      {accounts.map((a) => {
-        const selected = a.id === selectedId
-        return (
-          <Pressable
-            key={a.id}
-            onPress={() => onSelect(a.id)}
-            accessibilityRole="button"
-            accessibilityLabel={`Account ${a.name}`}
-            accessibilityState={{ selected }}
-            style={({ pressed }) => [
-              styles.pill,
-              selected && styles.selected,
-              pressed && styles.pressed
-            ]}
-          >
-            <Text style={[styles.text, selected && styles.textSelected]}>{a.name}</Text>
-          </Pressable>
-        )
-      })}
+      {accounts.map((a) => (
+        <Chip
+          key={a.id}
+          label={a.name}
+          accessibilityLabel={`Account ${a.name}`}
+          selected={a.id === selectedId}
+          onPress={() => onSelect(a.id)}
+        />
+      ))}
     </ScrollView>
   )
 }
 
 const useStyles = makeStyles((t) => ({
-  row: { gap: t.spacing.sm, paddingHorizontal: t.spacing.xl },
-  pill: {
-    paddingHorizontal: t.spacing.lg,
-    paddingVertical: t.spacing.sm,
-    borderRadius: t.radius.pill,
-    backgroundColor: t.colors.surfaceMuted
-  },
-  selected: { backgroundColor: t.colors.primary },
-  pressed: { opacity: 0.7 },
-  text: { ...t.type.label, color: t.colors.text },
-  textSelected: { color: t.colors.onPrimary, fontWeight: '600' }
+  row: { gap: t.spacing.sm, paddingHorizontal: t.spacing.xl }
 }))

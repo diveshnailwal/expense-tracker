@@ -114,11 +114,14 @@ export const listTransactions = async (userId: number, query: TransactionQuery) 
     filters.push({ OR: [{ accountId }, { toAccountId: accountId }] })
   }
 
+  // Search: note, merchant or category name. Most quick-added expenses have no note,
+  // so without the category, searching "food" would find nothing
   if (q) {
     filters.push({
       OR: [
         { note: { contains: q, mode: 'insensitive' } },
-        { merchant: { contains: q, mode: 'insensitive' } }
+        { merchant: { contains: q, mode: 'insensitive' } },
+        { category: { name: { contains: q, mode: 'insensitive' } } }
       ]
     })
   }

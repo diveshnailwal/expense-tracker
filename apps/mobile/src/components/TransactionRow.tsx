@@ -10,6 +10,8 @@ type Props = {
     Transaction,
     'type' | 'amount' | 'merchant' | 'note' | 'date' | 'category' | 'account'
   >
+  // The transactions list shows the date in a day heading above, so it hides it here
+  showDate?: boolean
 }
 
 const SIGN = { income: '+', expense: '-', transfer: '' } as const
@@ -21,7 +23,7 @@ const AMOUNT_COLOR: Record<Transaction['type'], keyof Palette> = {
   transfer: 'textMuted'
 }
 
-export function TransactionRow({ transaction: tx }: Props) {
+export function TransactionRow({ transaction: tx, showDate = true }: Props) {
   const t = useTheme()
   const styles = useStyles()
   // Merchant ("Swiggy") says the most, then the note, then just the category
@@ -36,7 +38,8 @@ export function TransactionRow({ transaction: tx }: Props) {
           {title}
         </Text>
         <Text style={styles.subtitle} numberOfLines={1}>
-          {tx.category.name} · {tx.account.name} · {formatShortDate(tx.date)}
+          {tx.category.name} · {tx.account.name}
+          {showDate && ` · ${formatShortDate(tx.date)}`}
         </Text>
       </View>
 

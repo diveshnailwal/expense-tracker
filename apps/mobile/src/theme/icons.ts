@@ -22,7 +22,9 @@ export const icons = {
   wallet: sym('wallet.bifold', 'account_balance_wallet'),
   budget: sym('chart.pie', 'pie_chart'),
   receipt: sym('list.bullet.rectangle', 'receipt_long'),
-  logout: sym('rectangle.portrait.and.arrow.right', 'logout')
+  logout: sym('rectangle.portrait.and.arrow.right', 'logout'),
+  search: sym('magnifyingglass', 'search'),
+  clearText: sym('xmark.circle.fill', 'cancel')
 } satisfies Record<string, IconName>
 
 // The API seeds categories with lucide-style names ('utensils', 'car', ...).

@@ -1,6 +1,6 @@
 import { toApiError } from '@expense/api-client'
 import { currentMonth } from '@expense/shared'
-import { useRouter } from 'expo-router'
+import { Link, useRouter } from 'expo-router'
 import { Fragment, useState, type ReactNode } from 'react'
 import {
   ActivityIndicator,
@@ -16,6 +16,7 @@ import { BalanceCard } from '@/components/BalanceCard'
 import { BudgetBar } from '@/components/BudgetBar'
 import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
+import { EmptyState } from '@/components/EmptyState'
 import { Fab, FAB_SIZE } from '@/components/Fab'
 import { Icon } from '@/components/Icon'
 import { TransactionRow } from '@/components/TransactionRow'
@@ -132,7 +133,18 @@ export default function HomeScreen() {
           )}
         </Section>
 
-        <Section title="Recent transactions" icon={icons.receipt}>
+        <Section
+          title="Recent transactions"
+          icon={icons.receipt}
+          action={
+            // asChild: Link gives its navigation to the Pressable (bigger tap area via hitSlop)
+            <Link href="/transactions" asChild>
+              <Pressable hitSlop={t.spacing.md} accessibilityRole="link">
+                <Text style={styles.sectionAction}>See all</Text>
+              </Pressable>
+            </Link>
+          }
+        >
           {recentTransactions.length === 0 ? (
             <EmptyState icon={icons.receipt} text="No transactions yet" />
           ) : (
@@ -161,10 +173,12 @@ function greeting() {
 function Section({
   title,
   icon,
+  action,
   children
 }: {
   title: string
   icon: IconName
+  action?: ReactNode // e.g. a "See all" link on the right
   children: ReactNode
 }) {
   const t = useTheme()
@@ -175,23 +189,12 @@ function Section({
       <View style={styles.sectionHeader}>
         <Icon name={icon} size={18} color={t.colors.textMuted} />
         <Text style={styles.sectionTitle}>{title}</Text>
+        {action}
       </View>
       {/* Rows bring their own vertical padding, so the card only pads the sides */}
       <Card padded={false} style={styles.sectionCard}>
         {children}
       </Card>
-    </View>
-  )
-}
-
-function EmptyState({ icon, text }: { icon: IconName; text: string }) {
-  const t = useTheme()
-  const styles = useStyles()
-
-  return (
-    <View style={styles.empty}>
-      <Icon name={icon} size={28} color={t.colors.textMuted} />
-      <Text style={styles.emptyText}>{text}</Text>
     </View>
   )
 }
@@ -227,13 +230,12 @@ const useStyles = makeStyles((t) => ({
 
   section: { gap: t.spacing.md },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-  sectionTitle: { ...t.type.headline, color: t.colors.text },
+  // flex: 1 pushes the action to the right edge
+  sectionTitle: { ...t.type.headline, color: t.colors.text, flex: 1 },
+  sectionAction: { ...t.type.label, color: t.colors.primaryText },
   sectionCard: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.xs },
   divider: { height: 1, backgroundColor: t.colors.border },
   loading: { paddingVertical: t.spacing.xl },
-
-  empty: { alignItems: 'center', gap: t.spacing.sm, paddingVertical: t.spacing.xl },
-  emptyText: { ...t.type.body, color: t.colors.textMuted },
 
   errorTitle: { ...t.type.headline, color: t.colors.text },
   errorText: {

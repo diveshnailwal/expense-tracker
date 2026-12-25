@@ -239,6 +239,17 @@ Sub-items:
 
 `useInfiniteQuery` with `getNextPageParam: (last) => last.nextCursor`, FlashList, filters (type/account/category/date range/q), edit/delete.
 
+Sub-items:
+
+1. List + infinite scroll ✅ (next commit). `@shopify/flash-list` ~2.3 (v2, works in Expo Go). `useTransactions(filter)` in `queries.ts` (`initialPageParam: null`, `nextCursor: null` → `hasNextPage` false). `(app)/transactions.tsx`: FlashList, `loadMore` guarded (hasNextPage / isFetchingNextPage / isFetchNextPageError), footer spinner or "tap to retry", own `refreshing` flag, stale hint on `isRefetchError`. Home "Recent transactions" has a "See all" `Link` (`Section` got an `action` prop). `EmptyState` moved to `components/`
+2. Day headers ✅ (next commit). `@expense/shared` `dayKey(iso)` (local day "2026-12-21") + `formatDayHeading(iso, now)` (Today / Yesterday / "Mon, 21 Dec" / "21 Dec 2025"). `lib/group-by-day.ts` turns the flat list into heading + row items (`first`/`last` per day) and `headerIndices` for `stickyHeaderIndices`. Each row draws its slice of the day card (top corners on first, bottom on last, divider above all but first). `getItemType` = `kind`. `TransactionRow` got `showDate` (list hides it). Side padding on items, not `contentContainerStyle` (sticky header is drawn outside it)
+3. Filters ✅ (next commit). Fixed search box + type chips (All / Expenses / Income / Transfers) above the list. `lib/use-debounced-value.ts` (300 ms) → `q`. `useTransactions` uses `placeholderData: keepPreviousData` (old list stays, dimmed, while a new filter loads; `loadMore` skips while `isPlaceholderData`). Only the list area switches loading/error/list, so the search box (and keyboard) stays. New `components/Chip.tsx` (AccountPicker uses it) and `components/SearchField.tsx`. **API:** `q` also matches the category name (quick-added expenses have no note/merchant). Account / category / date-range filters: later, with a filter sheet
+   - Bug fix: iOS 26 draws a see-through glass header by default and screens start behind it. `(app)/_layout` `screenOptions`: `headerStyle.backgroundColor = background` + `headerShadowVisible: false` → solid header, same color as the screen
+4. Tap a row → edit
+5. Delete
+
+FlashList v2 gotchas: no `estimatedItemSize`; `contentContainerStyle` takes only padding + backgroundColor; no `key` inside `renderItem`; rows are recycled, so `useState` inside a row leaks to the next item (use `useRecyclingState`). `refetch()` on an infinite query refetches every loaded page, one after another.
+
 ### Step 8 — Accounts, categories, budgets screens
 
 Budgets with progress bars (spent vs amount).

@@ -1,7 +1,7 @@
 # Expense Tracker — Project Plan & Status
 
 > **Read this first in every new chat.** It is the single source of truth for what is built, how it is built, what is left, and how we work.
-> Last updated: 2026-12-25 · Latest commit: Step 8.3 budgets (`7fb491b`); Step 8.4 categories (list + add) applied, not committed yet · Next: Step 8.5
+> Last updated: 2026-12-25 · Latest commit: Step 8.4 categories list + add (`884a3a0`); Step 8.5 category edit/delete + Step 9 onboarding applied, not committed yet · Next: Step 10
 
 ---
 
@@ -133,7 +133,7 @@ Base: `http://localhost:5000/api`. Everything except `/auth/*` (other than `/aut
 | GET/POST       | `/accounts`                   | create: `{ name, type: cash\|bank\|credit_card\|wallet, balance?, icon?, color? }`                                                                                                      |
 | PUT/DELETE     | `/accounts/:id`               | update: name/icon/color only. Delete = archive (soft)                                                                                                                                   |
 | GET/POST       | `/categories`                 | GET `?type=income\|expense` returns the user's + system (userId null) categories                                                                                                        |
-| DELETE         | `/categories/:id`             | 409 if it is still used (FK)                                                                                                                                                            |
+| PUT / DELETE   | `/categories/:id`             | PUT `{ name?, icon?, color? }` (not type). DELETE: 409 "Used by N transactions and M budgets…" while in use                                                                             |
 | GET/POST       | `/transactions`               | create: `{ accountId, categoryId, type, amount, toAccountId? (transfer), note?, merchant?, date?, source? }`                                                                            |
 | GET            | `/transactions`               | `?type&accountId&categoryId&from&to&q&cursor&limit(1–100, default 20)` → `{ items, nextCursor }` (keyset, newest first; `accountId` also matches incoming transfers; `to` is exclusive) |
 | GET/PUT/DELETE | `/transactions/:id`           | update: amount/note/merchant/categoryId/date. Balance is reversed and re-applied in one DB transaction                                                                                  |
@@ -251,7 +251,7 @@ Sub-items:
 
 FlashList v2 gotchas: no `estimatedItemSize`; `contentContainerStyle` takes only padding + backgroundColor; no `key` inside `renderItem`; rows are recycled, so `useState` inside a row leaks to the next item (use `useRecyclingState`). `refetch()` on an infinite query refetches every loaded page, one after another.
 
-### Step 8 — Accounts, categories, budgets screens ⬅️ NEXT
+### Step 8 — Accounts, categories, budgets screens ✅
 
 Budgets with progress bars (spent vs amount).
 
@@ -261,13 +261,19 @@ Sub-items:
 2. Accounts ✅ (next commit). `(app)/account/new.tsx` (modal: type chips that wrap, name, balance; Cancel / Save in the header). Balance input is positive-only (decimal keypad has no minus); for a credit card it is "Amount you owe" and is sent negative. `(app)/account/[id].tsx` (modal: `AccountRow` summary, rename only (API can't change type/balance), "Archive account" danger button + confirm). No GET-one endpoint: the account comes from the cached `useAccounts()` list. Accounts tab: rows open the edit modal, "+" in the header (`HeaderButton` got an `icon` prop) and an "Add account" button. `useCreateAccount` / `useUpdateAccount` / `useArchiveAccount` (forms → `mutateAsync`, `refetchMoneyData`; archive does **not** return the refetch promise, so the modal closes before the list refetch and never flashes "Account not found"). `lib/account-types.ts` holds type labels
 3. Budgets ✅ (next commit). **API:** `DELETE /budgets/:id` (real delete, 404 for missing / someone else's; `findOwnedBudget` shared with update); api-client `budgets.remove`. **Shared:** `addMonths({month, year}, delta)`. Budgets tab: `MonthSwitcher` (‹ December 2026 ›, "Back to this month" link), one cache entry per month (this month shared with Home), rows open `budget/[id]`, "+" set from inside the screen with `<Tabs.Screen options>` (it needs the chosen month) + an "Add budget" button. `budget/new.tsx` (month comes in the URL as `?month&year`, parsed with `lib/period.ts` `parsePeriod` = `monthYearQuerySchema.required().safeParse`; expense categories only, minus those that already have a budget that month (API 409s otherwise); monthly limit). `budget/[id].tsx` (budget from the cached month list; `BudgetBar` summary, change the limit, "Delete budget" + confirm). Category can't change (API): delete + create. `useCreateBudget` / `useUpdateBudget` / `useDeleteBudget` invalidate `qk.budgets.all` (delete doesn't wait, like archive)
 4. Categories: list + add ✅ (next commit). Home avatar now opens `(app)/settings.tsx` (profile card, "Categories" row, "Log out" danger button + confirm; logout moved off Home). `(app)/categories.tsx` (pushed screen: Expense / Income chips, list in a Card, "+" + "Add category"; same `useCategories({ type })` keys as the pickers). `(app)/category/new.tsx` (modal: live `CategoryIcon` preview, type chips (`?type=` from the list, parsed with `categoryQuerySchema`), name (duplicate name checked on the phone, the API allows duplicates), `IconGrid`, `ColorSwatches`). `categoryIcons` got 12 more lucide-style keys + `CATEGORY_ICON_NAMES`; `lib/category-style.ts` `CATEGORY_COLORS` (category data colors, not theme). Symbol names are type-checked for both iOS (SF Symbols 7) and Android (Material), so a typo fails `tsc`. `useCreateCategory` invalidates `qk.categories.all`
-5. Categories: rename / change icon + color, delete. Needs `PUT /categories/:id`; delete should say what still uses the category (today: generic 409 "This record is linked to other data")
+5. Categories: edit + delete ✅ (next commit). **API:** `PUT /categories/:id` (`updateCategorySchema` = name / icon / color, partial; the type can't change; own categories only → 404). `DELETE` now counts first and answers 409 "Used by 2 transactions and 1 budget. Change or delete those first." (FK P2003 stays as the fallback). Mobile: `components/CategoryForm.tsx` (preview, name with duplicate check, `IconGrid`, `ColorSwatches`, Save in the header; `top` / `footer` slots) used by `category/new.tsx` and the new `category/[id].tsx` (modal from tapping a row; `?type=` hits the list's cache; built-in (`userId` null) → read-only notice; "Delete category" + confirm, the 409 message shown in an alert). icon / color can be null on old categories (nothing selected, preview falls back). `useUpdateCategory` refetches categories + `refetchMoneyData` (names/icons show on rows, Home, budgets); `useDeleteCategory` doesn't wait (no "not found" flash). `CATEGORY_TYPES` in `lib/category-style.ts`
 
-### Step 9 — Onboarding
+### Step 9 — Onboarding ✅ (next commit)
 
 Add a bank account after signup (later with `last4` for SMS mapping).
 
-### Step 10 — Offline-first (switch to a **development build** here)
+- **When it shows:** only right after **register**. `session.ts` `enter(user, isNew)`: register saves a SecureStore flag `onboarding.pending` = user id (`lib/onboarding.ts`), then sets `needsOnboarding` in the auth store **before** `signIn` (so Home never flashes). App killed halfway → `restoreSession` sees the flag for the same user → onboarding again. Another user on the same phone → no onboarding (flag is keyed by user id). Offline restart (`signIn(null)`) → no onboarding. `finishOnboarding()` deletes the flag + sets `needsOnboarding` false; `signOut` resets it
+- **Routing:** `(app)/_layout` has two `Stack.Protected` groups: `guard={!needsOnboarding} redirectTo="/onboarding"` around tabs + every modal/pushed screen, and `guard={needsOnboarding} redirectTo="/"` around `onboarding` (`headerShown: false`, `gestureEnabled: false`). `unstable_settings = { anchor: '(tabs)' }` so the fallback is never a modal
+- **Screen** `(app)/onboarding.tsx`: "Welcome, {first name}!", "Your accounts" card (the auto-created Cash + whatever was added), "Add an account" card (bank / card / wallet types, no cash) that clears after each add so you can add more, fixed bottom: **Continue** (once something besides Cash exists) or **Skip for now**
+- **Shared form:** `lib/account-form.ts` (`accountFormSchema`, `emptyAccountForm`, `toBalance` = credit card owed → negative) + `components/AccountFields.tsx` (type chips with optional `types`, name with a hint per type, balance) used by both `account/new.tsx` and onboarding
+- Tests: session logic unit test against the real `session.ts` / `onboarding.ts` / `auth-store.ts` with SecureStore + API stubbed (9 PASS)
+
+### Step 10 — Offline-first (switch to a **development build** here) ⬅️ NEXT
 
 `persistQueryClient` + **MMKV**, paused mutations resume via `onlineManager` + NetInfo. MMKV is native, so Expo Go is no longer enough: use `npx expo run:android` (Android SDK + Java 17 are installed) or EAS. On iPhone, a dev build needs Apple signing.
 

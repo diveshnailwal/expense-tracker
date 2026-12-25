@@ -14,3 +14,9 @@ export const CATEGORY_COLORS = [
   '#F43F5E',
   '#64748B'
 ] as const
+
+// The two kinds, in the order the chips show them
+export const CATEGORY_TYPES = [
+  { value: 'expense', label: 'Expense' },
+  { value: 'income', label: 'Income' }
+] as const

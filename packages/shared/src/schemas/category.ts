@@ -8,9 +8,15 @@ export const createCategorySchema = z.object({
   color: z.string().optional()
 })
 
+// The type can't change: the category's transactions and budgets depend on it
+export const updateCategorySchema = createCategorySchema
+  .pick({ name: true, icon: true, color: true })
+  .partial()
+
 export const categoryQuerySchema = z.object({
   type: z.enum(CategoryType).optional()
 })
 
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>
+export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>
 export type CategoryQuery = z.infer<typeof categoryQuerySchema>

@@ -12,6 +12,7 @@ import {
   formatMoney,
   type CreateBudgetInput,
   type CreateCategoryInput,
+  type UpdateCategoryInput,
   type UpdateAccountInput,
   type UpdateBudgetInput,
   type UpdateTransactionInput
@@ -260,5 +261,31 @@ export function useCreateCategory() {
     mutationFn: (input: CreateCategoryInput) => api.categories.create(input),
     // A new category only shows up in category lists (the pickers use the same keys)
     onSettled: () => queryClient.invalidateQueries({ queryKey: qk.categories.all })
+  })
+}
+
+export function useUpdateCategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: UpdateCategoryInput }) =>
+      api.categories.update(id, input),
+    // Name / icon / color also show on transaction rows, Home and budgets
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: qk.categories.all }),
+        refetchMoneyData(queryClient)
+      ])
+  })
+}
+
+export function useDeleteCategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.categories.remove(id),
+    // Only unused categories can be deleted, so only category lists change.
+    // Not returned: close first, then refetch (no "Category not found" flash)
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.categories.all })
+    }
   })
 }

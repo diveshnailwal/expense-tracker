@@ -1,7 +1,7 @@
 import type { CategoryType } from '@expense/shared'
 import { Stack, useRouter } from 'expo-router'
 import { Fragment, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
 import { CategoryIcon } from '@/components/CategoryIcon'
@@ -9,14 +9,10 @@ import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
 import { HeaderButton } from '@/components/HeaderButton'
 import { ErrorView, LoadingView } from '@/components/StatusViews'
+import { CATEGORY_TYPES } from '@/lib/category-style'
 import { useCategories } from '@/lib/queries'
 import { makeStyles, useTheme } from '@/theme'
 import { icons } from '@/theme/icons'
-
-const TYPES = [
-  { value: 'expense', label: 'Expense' },
-  { value: 'income', label: 'Income' }
-] as const satisfies readonly { value: CategoryType; label: string }[]
 
 export default function CategoriesScreen() {
   const t = useTheme()
@@ -50,12 +46,23 @@ export default function CategoriesScreen() {
             categories.data.map((category, i) => (
               <Fragment key={category.id}>
                 {i > 0 && <View style={styles.divider} />}
-                <View style={styles.row}>
+                <Pressable
+                  onPress={() =>
+                    router.push({
+                      pathname: '/category/[id]',
+                      // type: the edit screen reads the same cached list as this screen
+                      params: { id: category.id, type: category.type }
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityHint="Opens the category to change or delete it"
+                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                >
                   <CategoryIcon category={category} size={36} />
                   <Text style={styles.name} numberOfLines={1}>
                     {category.name}
                   </Text>
-                </View>
+                </Pressable>
               </Fragment>
             ))
           )}
@@ -87,7 +94,7 @@ export default function CategoriesScreen() {
       />
 
       <View style={styles.chips}>
-        {TYPES.map((o) => (
+        {CATEGORY_TYPES.map((o) => (
           <Chip
             key={o.value}
             label={o.label}
@@ -113,5 +120,6 @@ const useStyles = makeStyles((t) => ({
     paddingVertical: t.spacing.md
   },
   name: { ...t.type.body, color: t.colors.text, flex: 1 },
-  divider: { height: 1, backgroundColor: t.colors.border }
+  divider: { height: 1, backgroundColor: t.colors.border },
+  pressed: { opacity: 0.6 }
 }))

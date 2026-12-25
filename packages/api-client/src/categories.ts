@@ -1,5 +1,5 @@
 import type { AxiosInstance } from 'axios'
-import type { CategoryQuery, CreateCategoryInput } from '@expense/shared'
+import type { CategoryQuery, CreateCategoryInput, UpdateCategoryInput } from '@expense/shared'
 import type { Category, MessageResponse } from './types'
 
 export const createCategoriesApi = (http: AxiosInstance) => ({
@@ -10,6 +10,10 @@ export const createCategoriesApi = (http: AxiosInstance) => ({
   create: async (input: CreateCategoryInput) =>
     (await http.post<Category>('/categories', input)).data,
 
-  // 404 for system categories, 409 if a transaction/budget still uses it
+  // Name / icon / color only (not the type). 404 for system categories
+  update: async (id: number, input: UpdateCategoryInput) =>
+    (await http.put<Category>(`/categories/${id}`, input)).data,
+
+  // 404 for system categories; 409 "Used by 3 transactions and 1 budget…" while still in use
   remove: async (id: number) => (await http.delete<MessageResponse>(`/categories/${id}`)).data
 })

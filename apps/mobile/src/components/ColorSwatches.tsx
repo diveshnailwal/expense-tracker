@@ -5,7 +5,8 @@ import { Icon } from './Icon'
 
 type Props = {
   colors: readonly string[]
-  selected: string
+  // null, or a color that isn't in the list (old categories) → nothing selected
+  selected: string | null
   onSelect: (color: string) => void
 }
 

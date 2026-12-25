@@ -5,7 +5,8 @@ import { Icon } from './Icon'
 
 type Props = {
   names: string[]
-  selected: string
+  // null: an old category with no (known) icon → nothing selected
+  selected: string | null
   // The category's color, so the picked tile already looks like the result
   color: string
   onSelect: (name: string) => void

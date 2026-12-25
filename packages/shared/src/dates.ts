@@ -58,3 +58,13 @@ export const formatDayHeading = (iso: string, now = new Date()): string => {
   }
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
 }
+
+// Month arithmetic on the API's { month: 1–12, year } pair.
+// (Dec 2026, +1) → Jan 2027; (Jan 2026, -1) → Dec 2025
+export const addMonths = (
+  { month, year }: { month: number; year: number },
+  delta: number
+): { month: number; year: number } => {
+  const index = year * 12 + (month - 1) + delta
+  return { month: (index % 12) + 1, year: Math.floor(index / 12) }
+}

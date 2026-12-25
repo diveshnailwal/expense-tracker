@@ -25,3 +25,10 @@ export const updateBudget = async (req: AuthRequest, res: Response) => {
   const budget = await budgetService.updateBudget(req.userId!, id, input)
   res.status(200).json(budget)
 }
+
+// DELETE /api/budgets/:id
+export const deleteBudget = async (req: AuthRequest, res: Response) => {
+  const { id } = idParamSchema.parse(req.params)
+  await budgetService.deleteBudget(req.userId!, id)
+  res.status(200).json({ message: 'Budget deleted' })
+}

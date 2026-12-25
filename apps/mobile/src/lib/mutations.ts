@@ -8,7 +8,13 @@ import {
   type Summary,
   type Transaction
 } from '@expense/api-client'
-import { formatMoney, type UpdateAccountInput, type UpdateTransactionInput } from '@expense/shared'
+import {
+  formatMoney,
+  type CreateBudgetInput,
+  type UpdateAccountInput,
+  type UpdateBudgetInput,
+  type UpdateTransactionInput
+} from '@expense/shared'
 import {
   useMutation,
   useQueryClient,
@@ -208,6 +214,39 @@ export function useArchiveAccount() {
     // "Account not found" (the archived account is no longer in the list)
     onSettled: () => {
       void refetchMoneyData(queryClient)
+    }
+  })
+}
+
+// ---------- Budgets ----------
+// Only budget lists change (Home's section uses the same keys), so only qk.budgets.all
+
+export function useCreateBudget() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CreateBudgetInput) => api.budgets.create(input),
+    // Returned → mutateAsync waits → the list already has the new budget when the modal closes
+    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.budgets.all })
+  })
+}
+
+export function useUpdateBudget() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: UpdateBudgetInput }) =>
+      api.budgets.update(id, input),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: qk.budgets.all })
+  })
+}
+
+export function useDeleteBudget() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.budgets.remove(id),
+    // Not returned, same reason as archiving an account: close first, then refetch,
+    // so the edit screen never shows "Budget not found" for a moment
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.budgets.all })
     }
   })
 }

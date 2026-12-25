@@ -25,7 +25,9 @@ export const icons = {
   receipt: sym('list.bullet.rectangle', 'receipt_long'),
   logout: sym('rectangle.portrait.and.arrow.right', 'logout'),
   search: sym('magnifyingglass', 'search'),
-  clearText: sym('xmark.circle.fill', 'cancel')
+  clearText: sym('xmark.circle.fill', 'cancel'),
+  previous: sym('chevron.left', 'chevron_left'),
+  next: sym('chevron.right', 'chevron_right')
 } satisfies Record<string, IconName>
 
 // One icon per account type (accounts have no icon of their own yet)

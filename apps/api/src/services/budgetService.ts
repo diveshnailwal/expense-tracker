@@ -53,13 +53,25 @@ export const listBudgets = async (userId: number, { month, year }: MonthYearQuer
   )
 }
 
-export const updateBudget = async (userId: number, id: number, input: UpdateBudgetInput) => {
+// Someone else's budget looks exactly like a missing one (404), so ids can't be probed
+const findOwnedBudget = async (userId: number, id: number) => {
   const budget = await prisma.budget.findFirst({ where: { id, userId } })
   if (!budget) throw new AppError(404, 'Budget not found')
+  return budget
+}
+
+export const updateBudget = async (userId: number, id: number, input: UpdateBudgetInput) => {
+  await findOwnedBudget(userId, id)
 
   return prisma.budget.update({
     where: { id },
     data: { amount: new Prisma.Decimal(input.amount) },
     include: { category: true }
   })
+}
+
+// A real delete: a budget is only a plan, no transaction points to it
+export const deleteBudget = async (userId: number, id: number) => {
+  await findOwnedBudget(userId, id)
+  await prisma.budget.delete({ where: { id } })
 }

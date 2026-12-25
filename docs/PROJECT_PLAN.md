@@ -1,7 +1,7 @@
 # Expense Tracker — Project Plan & Status
 
 > **Read this first in every new chat.** It is the single source of truth for what is built, how it is built, what is left, and how we work.
-> Last updated: 2026-12-25 · Latest commit: Step 7.1–7.3 (`3f113fb`); 7.4 edit + 7.5 delete applied, not committed yet · Next: Step 8
+> Last updated: 2026-12-25 · Latest commit: Step 7 done (`f00ceb5`); Step 8.1 (tabs) applied, not committed yet · Next: Step 8.2
 
 ---
 
@@ -80,7 +80,7 @@ expense-tracker/
 │           ├── app/          ONLY screens + _layout files (expo-router treats every file as a route)
 │           │   ├── _layout.tsx   splash + restoreSession + Stack.Protected guards
 │           │   ├── (auth)/       login, register (signed-out only)
-│           │   └── (app)/        signed-in screens (index = Home)
+│           │   └── (app)/        signed-in: Stack = (tabs) + modals (add, transaction/[id]); (tabs)/ = index (Home), transactions, budgets, accounts
 │           ├── theme/        tokens.ts (palettes, spacing, radius, type, shadows), index.ts (useTheme, makeStyles,
 │           │                 withAlpha, navigationThemes), icons.ts (iOS + Android symbol names, categoryIcon)
 │           ├── components/   Icon, Card, CategoryIcon, Button, FormInput, AuthScreen, BalanceCard, BudgetBar, TransactionRow
@@ -254,6 +254,13 @@ FlashList v2 gotchas: no `estimatedItemSize`; `contentContainerStyle` takes only
 ### Step 8 — Accounts, categories, budgets screens ⬅️ NEXT
 
 Budgets with progress bars (spent vs amount).
+
+Sub-items:
+
+1. Bottom tabs ✅ (next commit). `(app)/_layout` Stack = `(tabs)` (header hidden) + the modals, so modals cover the tab bar. `(app)/(tabs)/_layout` uses **JS tabs** (`import { Tabs } from 'expo-router/js-tabs'`; the old `Tabs` export from `expo-router` is deprecated in SDK 58): Home / Transactions / Budgets / Accounts, theme colors, same header look as the Stack. Native tabs (`expo-router/native-tabs`) were skipped: iOS 26 glass bar draws over content and its height can't be measured (FAB + lists would need guesswork). Home and Transactions moved into `(tabs)/` (URLs unchanged: groups aren't in the path). Read-only `budgets.tsx` (this month, `BudgetBar` list, same cache as Home) and `accounts.tsx` (total from `summary.totalBalance` + `AccountRow` list, negative balance in red). New `components/StatusViews.tsx` (`LoadingView`, `ErrorView`), `components/AccountRow.tsx`, `accountIcons` + `icons.home`. `Fab` no longer adds the safe-area inset (the tab bar handles it); Transactions list bottom padding likewise. ESLint ignores `**/.expo/**`
+2. Accounts: add + rename/archive
+3. Budgets: add / edit / delete + month switcher
+4. Categories: add custom categories (used by the pickers)
 
 ### Step 9 — Onboarding
 

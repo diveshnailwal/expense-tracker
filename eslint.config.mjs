@@ -6,7 +6,9 @@ import globals from 'globals'
 
 export default tseslint.config(
   // Never lint generated or built code
-  { ignores: ['**/dist/**', '**/generated/**', '**/.turbo/**', '**/node_modules/**'] },
+  {
+    ignores: ['**/dist/**', '**/generated/**', '**/.turbo/**', '**/node_modules/**', '**/.expo/**']
+  },
 
   js.configs.recommended,
   ...tseslint.configs.recommended,

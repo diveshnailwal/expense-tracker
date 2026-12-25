@@ -15,6 +15,7 @@ function sym(ios: IosName, android: AndroidName): IconName {
 // App-level icons. Screens use `icons.add`, never raw symbol names.
 export const icons = {
   add: sym('plus', 'add'),
+  home: sym('house', 'home'),
   close: sym('xmark', 'close'),
   backspace: sym('delete.left', 'backspace'),
   income: sym('arrow.down.left', 'south_west'),
@@ -25,6 +26,14 @@ export const icons = {
   logout: sym('rectangle.portrait.and.arrow.right', 'logout'),
   search: sym('magnifyingglass', 'search'),
   clearText: sym('xmark.circle.fill', 'cancel')
+} satisfies Record<string, IconName>
+
+// One icon per account type (accounts have no icon of their own yet)
+export const accountIcons = {
+  cash: sym('banknote', 'payments'),
+  bank: sym('building.columns', 'account_balance'),
+  credit_card: sym('creditcard', 'credit_card'),
+  wallet: sym('wallet.bifold', 'account_balance_wallet')
 } satisfies Record<string, IconName>
 
 // The API seeds categories with lucide-style names ('utensils', 'car', ...).

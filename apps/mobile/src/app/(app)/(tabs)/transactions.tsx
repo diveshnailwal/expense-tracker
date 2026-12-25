@@ -3,7 +3,6 @@ import { FlashList } from '@shopify/flash-list'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
@@ -26,7 +25,6 @@ type TypeOption = (typeof TYPE_OPTIONS)[number]['value']
 export default function TransactionsScreen() {
   const t = useTheme()
   const styles = useStyles()
-  const insets = useSafeAreaInsets()
   const router = useRouter()
 
   const [type, setType] = useState<TypeOption>('all')
@@ -154,8 +152,8 @@ export default function TransactionsScreen() {
           />
         }
         // Side padding lives on the items, not here: a sticky heading is drawn outside
-        // the content container, so it would ignore it. Bottom: home indicator / gesture bar
-        contentContainerStyle={{ paddingBottom: insets.bottom + t.spacing.lg }}
+        // the content container, so it would ignore it
+        contentContainerStyle={{ paddingBottom: t.spacing.lg }}
       />
     )
   }

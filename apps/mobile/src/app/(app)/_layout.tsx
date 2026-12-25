@@ -16,11 +16,11 @@ export default function AppLayout() {
         headerTitleAlign: 'center'
       }}
     >
-      {/* Home draws its own header (greeting + avatar), so the default one is hidden */}
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      {/* iOS: card slides up from the bottom, swipe down to close. Android: slides over, back closes */}
+      {/* The tab screens. Each tab draws its own header, so this Stack's header is hidden */}
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      {/* Modals live in this Stack, ABOVE the tabs, so they cover the tab bar.
+          iOS: card slides up, swipe down closes. Android: slides over, back closes */}
       <Stack.Screen name="add" options={{ presentation: 'modal', title: 'Add expense' }} />
-      <Stack.Screen name="transactions" options={{ title: 'Transactions' }} />
       <Stack.Screen
         name="transaction/[id]"
         options={{ presentation: 'modal', title: 'Edit transaction' }}

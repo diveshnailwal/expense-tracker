@@ -1,16 +1,24 @@
 import type { BudgetWithProgress } from '@expense/api-client'
 import { formatMoney } from '@expense/shared'
-import { StyleSheet, Text, View } from 'react-native'
-import { colors } from '@/theme'
+import { Text, View } from 'react-native'
+import { makeStyles, useTheme } from '@/theme'
+import { CategoryIcon } from './CategoryIcon'
 
 type Props = { budget: BudgetWithProgress }
 
 export function BudgetBar({ budget }: Props) {
+  const t = useTheme()
+  const styles = useStyles()
   const { category, spent, amount, remaining } = budget
 
-  // Number() is fine here: it's only a ratio for the bar width, never shown as money
-  const used = Number(spent) / Number(amount)
-  const barColor = used >= 1 ? colors.expense : used >= 0.8 ? colors.warning : colors.income
+  // Number() is fine here: it's only a ratio for the bar width, never shown as money.
+  // A 0 budget would divide by zero, so treat it as "nothing used".
+  const total = Number(amount)
+  const used = total > 0 ? Number(spent) / total : 0
+  const percent = Math.round(used * 100)
+  // green < 80% ≤ amber < 100% ≤ red
+  const statusColor =
+    used >= 1 ? t.colors.expense : used >= 0.8 ? t.colors.warning : t.colors.income
 
   // remaining is a string like "-500" when over budget → drop the "-" for the text
   const over = remaining.startsWith('-')
@@ -18,31 +26,46 @@ export function BudgetBar({ budget }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.top}>
-        <Text style={styles.name}>{category.name}</Text>
-        <Text style={styles.numbers}>
-          {formatMoney(spent)} / {formatMoney(amount)}
+        <CategoryIcon category={category} size={32} />
+        <Text style={styles.name} numberOfLines={1}>
+          {category.name}
         </Text>
+        <Text style={[styles.percent, { color: statusColor }]}>{percent}%</Text>
       </View>
 
       <View style={styles.track}>
         <View
-          style={[styles.fill, { width: `${Math.min(used, 1) * 100}%`, backgroundColor: barColor }]}
+          style={[
+            styles.fill,
+            { width: `${Math.min(used, 1) * 100}%`, backgroundColor: statusColor }
+          ]}
         />
       </View>
 
-      <Text style={[styles.left, over && { color: colors.expense }]}>
-        {over ? `Over by ${formatMoney(remaining.slice(1))}` : `${formatMoney(remaining)} left`}
-      </Text>
+      <View style={styles.bottom}>
+        <Text style={styles.caption}>
+          {formatMoney(spent)} of {formatMoney(amount)}
+        </Text>
+        <Text style={[styles.caption, over && { color: t.colors.expense }]}>
+          {over ? `Over by ${formatMoney(remaining.slice(1))}` : `${formatMoney(remaining)} left`}
+        </Text>
+      </View>
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  wrap: { paddingVertical: 8 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  name: { color: colors.text, fontWeight: '500' },
-  numbers: { color: colors.muted, fontSize: 12 },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4 },
-  left: { color: colors.muted, fontSize: 12, marginTop: 4 }
-})
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.sm, paddingVertical: t.spacing.md },
+  top: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+  name: { ...t.type.body, fontWeight: '600', color: t.colors.text, flex: 1 },
+  percent: { ...t.type.label, ...t.type.amount, fontWeight: '600' },
+  track: {
+    height: t.spacing.sm,
+    borderRadius: t.radius.pill,
+    backgroundColor: t.colors.surfaceMuted,
+    overflow: 'hidden'
+  },
+  fill: { height: '100%', borderRadius: t.radius.pill },
+  bottom: { flexDirection: 'row', justifyContent: 'space-between' },
+  caption: { ...t.type.caption, ...t.type.amount, color: t.colors.textMuted }
+}))

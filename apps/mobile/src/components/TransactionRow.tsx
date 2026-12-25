@@ -1,7 +1,8 @@
 import type { Transaction } from '@expense/api-client'
 import { formatMoney, formatShortDate } from '@expense/shared'
-import { StyleSheet, Text, View } from 'react-native'
-import { colors } from '@/theme'
+import { Text, View } from 'react-native'
+import { makeStyles, useTheme, type Palette } from '@/theme'
+import { CategoryIcon } from './CategoryIcon'
 
 // Only the fields the row shows, so both a full Transaction and a summary item fit
 type Props = {
@@ -12,48 +13,50 @@ type Props = {
 }
 
 const SIGN = { income: '+', expense: '-', transfer: '' } as const
-const COLOR = { income: colors.income, expense: colors.expense, transfer: colors.text } as const
+// Only income gets a color. A list where every expense is red feels like an alarm;
+// the minus sign already says "money out".
+const AMOUNT_COLOR: Record<Transaction['type'], keyof Palette> = {
+  income: 'income',
+  expense: 'text',
+  transfer: 'textMuted'
+}
 
-export function TransactionRow({ transaction: t }: Props) {
+export function TransactionRow({ transaction: tx }: Props) {
+  const t = useTheme()
+  const styles = useStyles()
   // Merchant ("Swiggy") says the most, then the note, then just the category
-  const title = t.merchant ?? t.note ?? t.category.name
+  const title = tx.merchant ?? tx.note ?? tx.category.name
 
   return (
     <View style={styles.row}>
-      {/* Category icons come later; for now the first letter on the category color */}
-      <View style={[styles.avatar, { backgroundColor: t.category.color ?? colors.muted }]}>
-        <Text style={styles.avatarText}>{t.category.name.charAt(0)}</Text>
-      </View>
+      <CategoryIcon category={tx.category} />
 
       <View style={styles.middle}>
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
         <Text style={styles.subtitle} numberOfLines={1}>
-          {t.category.name} · {t.account.name} · {formatShortDate(t.date)}
+          {tx.category.name} · {tx.account.name} · {formatShortDate(tx.date)}
         </Text>
       </View>
 
-      <Text style={[styles.amount, { color: COLOR[t.type] }]}>
-        {SIGN[t.type]}
-        {formatMoney(t.amount)}
+      <Text style={[styles.amount, { color: t.colors[AMOUNT_COLOR[tx.type]] }]}>
+        {SIGN[tx.type]}
+        {formatMoney(tx.amount)}
       </Text>
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+const useStyles = makeStyles((t) => ({
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center'
+    gap: t.spacing.md,
+    paddingVertical: t.spacing.md
   },
-  avatarText: { color: 'white', fontWeight: '700' },
-  middle: { flex: 1 },
-  title: { color: colors.text, fontSize: 15, fontWeight: '500' },
-  subtitle: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  amount: { fontSize: 15, fontWeight: '600' }
-})
+  middle: { flex: 1, gap: t.spacing.xs },
+  title: { ...t.type.body, fontWeight: '600', color: t.colors.text },
+  subtitle: { ...t.type.caption, color: t.colors.textMuted },
+  amount: { ...t.type.body, ...t.type.amount, fontWeight: '600' }
+}))

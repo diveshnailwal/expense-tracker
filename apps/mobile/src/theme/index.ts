@@ -85,19 +85,3 @@ export const navigationThemes: Record<ColorScheme, NavigationTheme> = {
   light: buildNavigationTheme('light'),
   dark: buildNavigationTheme('dark')
 }
-
-/**
- * @deprecated Old light-only colors, kept so not-yet-migrated screens still work.
- * Use `useTheme().colors` or `makeStyles`. Delete once nothing imports it.
- */
-export const colors = {
-  text: tokens.palettes.light.text,
-  muted: tokens.palettes.light.textMuted,
-  border: tokens.palettes.light.border,
-  background: tokens.palettes.light.background,
-  card: tokens.palettes.light.surface,
-  primary: tokens.palettes.light.primary,
-  income: tokens.palettes.light.income,
-  expense: tokens.palettes.light.expense,
-  warning: tokens.palettes.light.warning
-}

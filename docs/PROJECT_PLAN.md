@@ -1,7 +1,7 @@
 # Expense Tracker — Project Plan & Status
 
 > **Read this first in every new chat.** It is the single source of truth for what is built, how it is built, what is left, and how we work.
-> Last updated: 2026-12-21 · Latest commit: Step 6.1 (`a9be21d`)
+> Last updated: 2026-12-25 · Latest commit: Step 6.2 part 1 (`b71e295`); 6.2 part 2 (layouts + Home) applied, not committed yet
 
 ---
 
@@ -80,7 +80,10 @@ expense-tracker/
 │           ├── app/          ONLY screens + _layout files (expo-router treats every file as a route)
 │           │   ├── _layout.tsx   splash + restoreSession + Stack.Protected guards
 │           │   ├── (auth)/       login, register (signed-out only)
-│           │   └── (app)/        signed-in screens (index = temporary home with logout)
+│           │   └── (app)/        signed-in screens (index = Home)
+│           ├── theme/        tokens.ts (palettes, spacing, radius, type, shadows), index.ts (useTheme, makeStyles,
+│           │                 withAlpha, navigationThemes), icons.ts (iOS + Android symbol names, categoryIcon)
+│           ├── components/   Icon, Card, CategoryIcon, Button, FormInput, AuthScreen, BalanceCard, BudgetBar, TransactionRow
 │           └── lib/
 │               ├── api.ts        api client instance (SecureStore tokens, base URL, onSessionExpired)
 │               ├── auth-store.ts Zustand: status + user, plain setters only (no API calls → no import cycle)
@@ -186,6 +189,8 @@ Dev data in the real DB: user `john@example.com` (id 1) with Cash (id 1) and HDF
 | `a8013f5` → `5d165e9` | **Step 4:** React Query. `src/lib/query-client.ts` (staleTime 30s, no retry on 4xx, max 2 retries offline/5xx, mutations never retry, `focusManager` on `AppState`); `queryClient.clear()` inside `signOut`. api-client: response types in `types.ts` (`Money`/`IsoDate` = string; checked against the Prisma return types), modules `accounts`, `categories`, `transactions` (`TxFilter` + `PageParams`, empty `q` stripped), `budgets` (`list` requires month+year), `reports`; `qk` query keys in `query-keys.ts` (`.all` prefixes for invalidation). Mobile `src/lib/queries.ts` (`useAccounts`, `useCategories`, 5 min staleTime); temporary home lists accounts       |
 | `4092560`             | **Step 5:** Home screen. `@expense/shared`: `formatMoney` (string-only, Indian grouping, no `Number()`/`Intl`), `formatShortDate`, `formatMonth`, `currentMonth`. Mobile: `src/theme.ts` colors; `src/components/` `BalanceCard`, `TransactionRow` (reusable for Step 7), `BudgetBar` (green < 80% ≤ amber < 100% ≤ red); `queries.ts` adds `useSummary`, `useBudgets`. `(app)/index`: ScrollView + pull-to-refresh (own `refreshing` flag), spinner on first load, error + retry only when there is no data (failed background refetch keeps old data + a hint). Category avatar = first letter on category color (icons later)                                            |
 | `a9be21d`             | **Step 6.1:** `components/FormInput.tsx` (generic `FormInput<T>`: Controller + TextInput + `fieldState.error`; `name` is type-checked against the form) and `components/Button.tsx` (`loading` → spinner + blocks taps). Login/register use them                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `b71e295`             | **Step 6.2 part 1:** `src/theme/` folder replaces `src/theme.ts` (`tokens.ts`, `index.ts`, `icons.ts`, see §8 6.2). Components `Icon`, `Card`, `CategoryIcon`, `AuthScreen`; `Button` (variants, press scale, a11y state) and `FormInput` (label, focus border, `ref` so RHF focuses the first invalid field) restyled; login/register use `AuthScreen`                                                                                                                                                                                                                                                                                                                     |
+| _(next commit)_       | **Step 6.2 part 2:** root `_layout` (`ThemeProvider`, `StatusBar style="auto"`, `SystemUI.setBackgroundColorAsync` in an effect), Home header hidden. `TransactionRow` (CategoryIcon, only income colored), `BudgetBar` (percent, 0-budget guard), `BalanceCard` (primary hero card + Income/Spent chips + saved/overspent note), Home (greeting + avatar → logout confirm, sections in Cards with dividers, empty states). Legacy `colors` export removed                                                                                                                                                                                                                  |
 
 ---
 
@@ -205,33 +210,32 @@ Done (see the Phase 2 table in §7). Invalidate after a write with the `.all` ke
 
 Done (see the Phase 2 table in §7). Follow-ups: category icons (the seeded `icon` values are lucide names), logout moves to a Settings screen.
 
-### Step 6 — Add expense (core UX: amount-first, 3 taps) ⬅️ NEXT
+### Step 6 — Add expense (core UX: amount-first, 3 taps) ✅
 
 FAB → numpad amount → category grid → account (defaults to last used) → Save. Use a mutation with an **optimistic update**, then invalidate `qk.transactions.all`, `qk.accounts`, `qk.reports.all`, `qk.budgets.all`.
 
 Sub-items:
 
 1. `FormInput` + `Button` components ✅ (`a9be21d`)
-2. **Modern UI + dark/light theme** ⬅️ NEXT (designed and verified in the scratchpad on 2026-12-21, **not applied yet**; the user wanted to review it in the next session). Details below.
-3. Add-expense screen (`(app)/add.tsx`, `presentation: 'modal'`) + FAB on Home
-4. Amount numpad
-5. Category grid + account picker
-6. `useMutation` + optimistic update + invalidate
+2. Modern UI + dark/light theme ✅ (`b71e295` + next commit). What was built is below.
+3. Add-expense screen + FAB ✅ (next commit): `(app)/add.tsx` registered with `presentation: 'modal'` (title "Add expense", native header; close button via `<Stack.Screen options={{ headerRight }}>` inside the screen → `router.dismiss()`), placeholder "₹0" (`type.display`) + disabled Save. `components/Fab.tsx` (`FAB_SIZE`, absolute bottom-right, `bottom = insets.bottom + spacing.lg`, `shadows.fab`); Home pushes `/add` and pads its list by `FAB_SIZE`
+4. Amount numpad ✅ (next commit): `lib/amount-input.ts` (pure, string-only: `pressKey(value, key)` — no leading zeros, one point, max 2 decimals, max 9 integer digits; `isPositiveAmount`, `toAmount` strips a trailing ".", `formatAmountInput` = formatMoney grouping + decimals as typed). `components/Numpad.tsx` (3×4 keys, ⌫ long-press clears, a11y labels). Add screen shows the live amount (muted while zero); Save stays disabled until 6.6
+5. Category + account pickers ✅ (next commit): `components/CategoryPicker.tsx` (one horizontal row of tiles instead of a full grid, so the numpad fits on the same screen; `useCategories({ type: 'expense' })`) and `components/AccountPicker.tsx` (pills). Default account is derived, not stored: the account of the latest expense in the cached summary, else the first account; a manual pick (`pickedAccountId`) wins. Inline loading / tap-to-retry per row. Numpad keys 56 high so it fits small phones
+6. Save ✅ (next commit): `lib/mutations.ts` `useCreateExpense()` takes `{ amount, account, category }` (whole objects for the optimistic row). `onMutate`: cancel the summary query, prepend a fake row (negative id) to `qk.reports.summary` `recentTransactions`, return the old summary. `onError`: put it back + `Alert` ("₹X for Food. <reason>"). `onSettled`: invalidate transactions, accounts, reports, budgets (balance/totals/budgets are NOT faked, the server computes them). All callbacks are on `useMutation`, not `mutate()`, because the screen closes right after `mutate()`. Save enabled when amount > 0 + category + account; sends `toAmount(amount)`, no date (server uses now). Tested against the scratch API: response has account + category, summary/balance/month totals update, "12." without `toAmount` gets a 400
 
-#### 6.2 Theme plan (the user's rule from now on: every screen modern + light/dark, only theme tokens)
+#### 6.2 Theme (as built; the user's rule: every screen modern + light/dark, only theme tokens)
 
-- **`src/theme/tokens.ts`**: `palettes.light` / `palettes.dark` with the same keys: `background, surface, surfaceMuted, text, textMuted, border, primary, onPrimary, onPrimaryMuted, onPrimarySoft, income, expense, warning`. Plus `spacing` (4/8/12/16/24/32), `radius` (10/14/20/28/pill), `type` (largeTitle 32, title 22, headline 17, body 15, label 14, caption 13, `amount` = tabular-nums), `shadows` (light: soft `boxShadow`; dark: none, use borders).
-  - Light: bg `#F5F6FA`, surface `#FFFFFF`, primary `#4F46E5`, income `#15803D`, expense `#DC2626`, warning `#B45309` (the darker shades pass 4.5:1 on white; `#16A34A`/`#E5484D`/`#F59E0B` did not).
-  - Dark: bg `#0B0C10`, surface `#16181D`, surfaceMuted `#1F2229`, primary `#6366F1`, income `#3FCF74`, expense `#FF6B6E`, warning `#FBBF24`.
-- **`src/theme/index.ts`**: `useTheme()` (from `useColorScheme()` of react-native), `makeStyles((t) => ({...}))` → a `useStyles()` hook (`useMemo` per scheme), `withAlpha(hex, a)`, `navigationThemes` (expo-router `DarkTheme`/`DefaultTheme` with our colors). Replaces the old `src/theme.ts` (delete it).
-- **`src/theme/icons.ts`**: `expo-symbols` names per platform `{ ios: SF Symbol, android/web: Material Symbol }` via `sym(ios, android)`; app `icons` (add, close, income, expense, wallet, budget, receipt, logout) and `categoryIcon(lucideName)` mapping the seeded category icons (utensils → fork.knife / restaurant, …).
-- **Components**: `Icon` (SymbolView), `Card`, `CategoryIcon` (symbol on a tinted rounded square, letter fallback), `AuthLayout` (logo, large title, KeyboardAvoidingView + ScrollView, safe area), restyled `Button` (variants primary/secondary, press scale), `FormInput` (label, filled input, focus border), `BalanceCard` (primary hero card + income/spent chips + saved/overspent note), `TransactionRow`, `BudgetBar` (percent + bar + "of"/"left").
-- **Root `_layout`**: `ThemeProvider value={navigationThemes[...]}` (from `expo-router`), `<StatusBar style="auto" />` (expo-status-bar), `SystemUI.setBackgroundColorAsync(t.colors.background)` (no white flash in dark mode). `(app)/_layout`: Home `headerShown: false`.
-- **Home**: greeting + name + avatar (tap → logout confirm `Alert`, temporary), hero card, Budgets card, Recent transactions card with dividers, empty states with icons, themed RefreshControl.
-- Verified: typecheck, lint, Android + iOS `expo export`, WCAG contrast of the palettes. **Not yet checked on a real phone** (check keyboard behaviour of `AuthLayout` on Android, and both schemes).
-- Size: ~17 files (~900 lines). Ask the user whether to apply it directly or paste in parts.
+- **`src/theme/tokens.ts`**: `palettes.light` / `palettes.dark` with the same keys (`dark: Palette` enforces it): `background, surface, surfaceMuted, text, textMuted, border, primary, primaryText, onPrimary, onPrimarySoft, income, expense, warning`. Plus `spacing` xs–xxl (4/8/12/16/24/32), `radius` sm–xl + pill (10/14/20/28/999), `type` (largeTitle 32, title 22, headline 17, body 15, label 14, caption 13, `amount` = tabular-nums; `satisfies Record<string, TextStyle>`), `shadows.card` (light: soft `boxShadow`; dark: border).
+  - Light: bg `#F5F6FA`, surface `#FFFFFF`, surfaceMuted `#EEF0F5`, textMuted `#5E6B80`, primary = primaryText `#4F46E5`, income `#15803D`, expense `#DC2626`, warning `#B45309`.
+  - Dark: bg `#0B0C10`, surface `#16181D`, surfaceMuted `#1F2229`, textMuted `#94A3B8`, primary `#5B5FEF` (fills, white text 4.85), primaryText `#818CF8` (text/links on dark, 5.95), income `#3FCF74`, expense `#FF6B6E`, warning `#FBBF24`.
+  - `onPrimarySoft` = `rgba(0,0,0,0.2)` (chips on a primary card). There is no "muted white" token: it failed contrast on indigo.
+- **`src/theme/index.ts`**: `useTheme()` (react-native `useColorScheme()`, themes prebuilt once → same object every render), `makeStyles((t) => ({...}))` → `useStyles()` hook (`StyleSheet.create` cached per scheme), `withAlpha('#RRGGBB', a)` (throws on other formats), `navigationThemes` (`primary` = primaryText).
+- **`src/theme/icons.ts`**: `sym(ios, android)` → `{ ios, android, web }` (names type-checked from `SymbolViewProps`); `icons` (add, close, income, expense, wallet, budget, receipt, logout); `categoryIcon(name)` maps the 12 seeded lucide names, unknown → `null` → letter fallback.
+- **Components**: `Icon` (SymbolView, default color = text), `Card` (`padded`, `style`), `CategoryIcon` (tinted rounded square; DB color validated with a hex regex), `AuthScreen` (named so to not clash with `(auth)/_layout`'s `AuthLayout`; logo, title, `switchTo` link, SafeAreaView + KeyboardAvoidingView `behavior="padding"` on both platforms + ScrollView `keyboardShouldPersistTaps="handled"`), `Button`, `FormInput`, `BalanceCard`, `TransactionRow`, `BudgetBar`.
+- **Root `_layout`** and **Home** as in the §7 table.
+- Verified: typecheck, lint, Android + iOS `expo export`, contrast of every text/background pair used. **Not yet checked on a real phone**: both schemes, Android keyboard on login/register, logout confirm, pull-to-refresh.
 
-### Step 7 — Transaction list
+### Step 7 — Transaction list ⬅️ NEXT
 
 `useInfiniteQuery` with `getNextPageParam: (last) => last.nextCursor`, FlashList, filters (type/account/category/date range/q), edit/delete.
 
@@ -373,6 +377,11 @@ Privacy policy, Play SMS declaration, Sentry, GitHub Actions CI (lint, typecheck
 - **Never run `tsc` on a single file inside `src/`** (e.g. `tsc money.ts`): it ignores tsconfig and writes `.js`/`.d.ts` next to the source, which then breaks lint. Also don't add other packages' files to a tsconfig `include` (TS6059 `rootDir`). For "has no exported member" in VS Code: build the package, then "TypeScript: Restart TS Server".
 - **RN 0.88 types:** `StyleSheet.NamedStyles` no longer exists; type style objects as `Record<string, ViewStyle | TextStyle | ImageStyle>`.
 - **Expo SDK 58:** `expo-symbols` works on Android too (Material Symbols) when `name={{ ios, android }}` is given; a plain string = iOS only. `@expo/vector-icons` is going to be deprecated, so don't add it. Theme imports (`ThemeProvider`, `DarkTheme`, `DefaultTheme`) come from `expo-router`. `expo-router` also exports a `useTheme` (navigation): import ours from `@/theme`.
+- **Contrast:** check every text color on the background it actually sits on (4.5:1). On a colored card don't use "muted" (semi-transparent) white; make hierarchy with size/weight. A chip on a colored card gets a dark overlay, not a light one. One brand color can't be both a fill under white text and text on a dark background: hence `primary` vs `primaryText`.
+- **`theme.ts` + `theme/` folder:** `@/theme` resolves the file first, so a folder's `index.ts` is ignored until the file is deleted.
+- **Typed routes:** after adding a screen, `router.push('/new')` fails typecheck until `.expo/types/router.d.ts` is regenerated: start the dev server once (`pnpm mobile`).
+- **Hooks before the early `return`** (e.g. `if (status === 'loading') return null` in the root layout).
+- **Pasting:** paste only code blocks, not diffs (a pasted `...` broke `tsconfig.json`). VS Code: turn on format on save (Prettier) + `files.insertFinalNewline`.
 
 ---
 

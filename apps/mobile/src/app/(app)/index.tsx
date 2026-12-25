@@ -1,24 +1,34 @@
 import { toApiError } from '@expense/api-client'
 import { currentMonth } from '@expense/shared'
-import { useState } from 'react'
+import { useRouter } from 'expo-router'
+import { Fragment, useState, type ReactNode } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   View
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { BalanceCard } from '@/components/BalanceCard'
 import { BudgetBar } from '@/components/BudgetBar'
+import { Button } from '@/components/Button'
+import { Card } from '@/components/Card'
+import { Fab, FAB_SIZE } from '@/components/Fab'
+import { Icon } from '@/components/Icon'
 import { TransactionRow } from '@/components/TransactionRow'
 import { useAuthStore } from '@/lib/auth-store'
 import { useBudgets, useSummary } from '@/lib/queries'
 import { logout } from '@/lib/session'
-import { colors } from '@/theme'
+import { makeStyles, useTheme, withAlpha } from '@/theme'
+import { icons, type IconName } from '@/theme/icons'
 
 export default function HomeScreen() {
+  const t = useTheme()
+  const styles = useStyles()
+  const router = useRouter()
   const user = useAuthStore((s) => s.user)
   const summary = useSummary()
   const budgets = useBudgets(currentMonth())
@@ -32,11 +42,19 @@ export default function HomeScreen() {
     setRefreshing(false)
   }
 
+  // Temporary: moves to a Settings screen later
+  const confirmLogout = () => {
+    Alert.alert('Log out?', "You'll need to log in again to see your expenses.", [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Log out', style: 'destructive', onPress: () => void logout() }
+    ])
+  }
+
   // First load: nothing to show yet
   if (summary.isPending) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator />
+        <ActivityIndicator color={t.colors.primary} />
       </View>
     )
   }
@@ -46,10 +64,9 @@ export default function HomeScreen() {
   if (!summary.data) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{toApiError(summary.error).message}</Text>
-        <Pressable style={styles.retry} onPress={() => void summary.refetch()}>
-          <Text style={styles.retryText}>Try again</Text>
-        </Pressable>
+        <Text style={styles.errorTitle}>Couldn't load your data</Text>
+        <Text style={styles.errorText}>{toApiError(summary.error).message}</Text>
+        <Button title="Try again" variant="secondary" onPress={() => void summary.refetch()} />
       </View>
     )
   }
@@ -57,71 +74,172 @@ export default function HomeScreen() {
   const { recentTransactions } = summary.data
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
-    >
-      <Text style={styles.greeting}>Hi {user?.name ?? 'there'} 👋</Text>
+    // Home hides the navigation header, so it keeps clear of the notch / status bar itself
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor={t.colors.primary} // iOS
+            colors={[t.colors.primary]} // Android
+            progressBackgroundColor={t.colors.surface} // Android
+          />
+        }
+      >
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text style={styles.greeting}>{greeting()}</Text>
+            <Text style={styles.name} numberOfLines={1}>
+              {user?.name ?? 'there'}
+            </Text>
+          </View>
+          <Pressable
+            onPress={confirmLogout}
+            accessibilityRole="button"
+            accessibilityLabel="Account. Double tap to log out"
+            style={({ pressed }) => [
+              styles.avatar,
+              { backgroundColor: withAlpha(t.colors.primary, t.scheme === 'dark' ? 0.25 : 0.14) },
+              pressed && styles.pressed
+            ]}
+          >
+            <Text style={styles.avatarText}>{user?.name.charAt(0).toUpperCase() ?? '?'}</Text>
+          </Pressable>
+        </View>
 
-      {/* Refresh failed but we still have data from before → show it, with a hint */}
-      {summary.isError && <Text style={styles.stale}>Couldn't refresh. Showing saved data.</Text>}
+        {/* Refresh failed but we still have data from before → show it, with a hint */}
+        {summary.isError && <Text style={styles.stale}>Couldn't refresh. Showing saved data.</Text>}
 
-      <BalanceCard summary={summary.data} />
+        <BalanceCard summary={summary.data} />
 
-      <Text style={styles.heading}>Budgets</Text>
-      <View style={styles.section}>
-        {budgets.isPending ? (
-          <ActivityIndicator />
-        ) : budgets.isError ? (
-          <Text style={styles.error}>{toApiError(budgets.error).message}</Text>
-        ) : budgets.data.length === 0 ? (
-          <Text style={styles.empty}>No budgets for this month</Text>
-        ) : (
-          budgets.data.map((b) => <BudgetBar key={b.id} budget={b} />)
-        )}
-      </View>
+        <Section title="Budgets" icon={icons.budget}>
+          {budgets.isPending ? (
+            <ActivityIndicator color={t.colors.primary} style={styles.loading} />
+          ) : budgets.isError ? (
+            <Text style={styles.errorText}>{toApiError(budgets.error).message}</Text>
+          ) : budgets.data.length === 0 ? (
+            <EmptyState icon={icons.budget} text="No budgets for this month" />
+          ) : (
+            budgets.data.map((b, i) => (
+              // Fragment carries the key, so the divider and the row move together
+              <Fragment key={b.id}>
+                {i > 0 && <View style={styles.divider} />}
+                <BudgetBar budget={b} />
+              </Fragment>
+            ))
+          )}
+        </Section>
 
-      <Text style={styles.heading}>Recent transactions</Text>
-      <View style={styles.section}>
-        {recentTransactions.length === 0 ? (
-          <Text style={styles.empty}>No transactions yet</Text>
-        ) : (
-          recentTransactions.map((t) => <TransactionRow key={t.id} transaction={t} />)
-        )}
-      </View>
+        <Section title="Recent transactions" icon={icons.receipt}>
+          {recentTransactions.length === 0 ? (
+            <EmptyState icon={icons.receipt} text="No transactions yet" />
+          ) : (
+            recentTransactions.map((tx, i) => (
+              <Fragment key={tx.id}>
+                {i > 0 && <View style={styles.divider} />}
+                <TransactionRow transaction={tx} />
+              </Fragment>
+            ))
+          )}
+        </Section>
+      </ScrollView>
 
-      {/* Temporary: moves to a Settings screen later */}
-      <Pressable onPress={() => void logout()}>
-        <Text style={styles.logout}>Log out</Text>
-      </Pressable>
-    </ScrollView>
+      <Fab icon={icons.add} label="Add expense" onPress={() => router.push('/add')} />
+    </SafeAreaView>
   )
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 40, gap: 12 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
-  greeting: { fontSize: 22, fontWeight: '700', color: colors.text },
-  heading: { fontSize: 16, fontWeight: '600', color: colors.text, marginTop: 8 },
-  section: {
-    backgroundColor: colors.card,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: colors.border
+function greeting() {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'Good morning'
+  if (hour < 17) return 'Good afternoon'
+  return 'Good evening'
+}
+
+function Section({
+  title,
+  icon,
+  children
+}: {
+  title: string
+  icon: IconName
+  children: ReactNode
+}) {
+  const t = useTheme()
+  const styles = useStyles()
+
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <Icon name={icon} size={18} color={t.colors.textMuted} />
+        <Text style={styles.sectionTitle}>{title}</Text>
+      </View>
+      {/* Rows bring their own vertical padding, so the card only pads the sides */}
+      <Card padded={false} style={styles.sectionCard}>
+        {children}
+      </Card>
+    </View>
+  )
+}
+
+function EmptyState({ icon, text }: { icon: IconName; text: string }) {
+  const t = useTheme()
+  const styles = useStyles()
+
+  return (
+    <View style={styles.empty}>
+      <Icon name={icon} size={28} color={t.colors.textMuted} />
+      <Text style={styles.emptyText}>{text}</Text>
+    </View>
+  )
+}
+
+const useStyles = makeStyles((t) => ({
+  screen: { flex: 1, backgroundColor: t.colors.background },
+  // Extra bottom room so the FAB never covers the last transaction
+  content: { padding: t.spacing.lg, paddingBottom: FAB_SIZE + t.spacing.xxl, gap: t.spacing.xl },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: t.spacing.md,
+    padding: t.spacing.xl,
+    backgroundColor: t.colors.background
   },
-  stale: { color: colors.warning, fontSize: 13 },
-  empty: { color: colors.muted, paddingVertical: 12, textAlign: 'center' },
-  error: { color: colors.expense, textAlign: 'center' },
-  retry: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 8
+
+  header: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+  headerText: { flex: 1 },
+  greeting: { ...t.type.label, color: t.colors.textMuted },
+  name: { ...t.type.title, color: t.colors.text },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: t.radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
-  retryText: { color: 'white', fontWeight: '600' },
-  logout: { color: colors.expense, textAlign: 'center', marginTop: 16, fontWeight: '600' }
-})
+  avatarText: { ...t.type.headline, color: t.colors.primaryText },
+  pressed: { opacity: 0.7 },
+
+  stale: { ...t.type.caption, color: t.colors.warning },
+
+  section: { gap: t.spacing.md },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+  sectionTitle: { ...t.type.headline, color: t.colors.text },
+  sectionCard: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.xs },
+  divider: { height: 1, backgroundColor: t.colors.border },
+  loading: { paddingVertical: t.spacing.xl },
+
+  empty: { alignItems: 'center', gap: t.spacing.sm, paddingVertical: t.spacing.xl },
+  emptyText: { ...t.type.body, color: t.colors.textMuted },
+
+  errorTitle: { ...t.type.headline, color: t.colors.text },
+  errorText: {
+    ...t.type.body,
+    color: t.colors.textMuted,
+    textAlign: 'center',
+    paddingVertical: t.spacing.md
+  }
+}))

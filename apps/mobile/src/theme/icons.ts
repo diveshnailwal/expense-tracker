@@ -16,6 +16,7 @@ function sym(ios: IosName, android: AndroidName): IconName {
 export const icons = {
   add: sym('plus', 'add'),
   close: sym('xmark', 'close'),
+  backspace: sym('delete.left', 'backspace'),
   income: sym('arrow.down.left', 'south_west'),
   expense: sym('arrow.up.right', 'north_east'),
   wallet: sym('wallet.bifold', 'account_balance_wallet'),

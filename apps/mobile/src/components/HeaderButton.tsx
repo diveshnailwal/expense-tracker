@@ -1,5 +1,7 @@
 import { ActivityIndicator, Pressable, Text } from 'react-native'
 import { makeStyles, useTheme } from '@/theme'
+import type { IconName } from '@/theme/icons'
+import { Icon } from './Icon'
 
 type Props = {
   title: string
@@ -8,10 +10,12 @@ type Props = {
   loading?: boolean
   // The main action (Save) is bold, the way out (Cancel) is not
   primary?: boolean
+  // Show an icon instead of the text ("+"); the title is still read by screen readers
+  icon?: IconName
 }
 
 // Text button for the navigation header: "Cancel" on the left, "Save" on the right
-export function HeaderButton({ title, onPress, disabled, loading, primary }: Props) {
+export function HeaderButton({ title, onPress, disabled, loading, primary, icon }: Props) {
   const t = useTheme()
   const styles = useStyles()
 
@@ -23,12 +27,17 @@ export function HeaderButton({ title, onPress, disabled, loading, primary }: Pro
       disabled={disabled}
       hitSlop={t.spacing.md}
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled }}
       style={({ pressed }) => pressed && styles.pressed}
     >
-      <Text style={[styles.text, primary && styles.primary, disabled && styles.disabled]}>
-        {title}
-      </Text>
+      {icon ? (
+        <Icon name={icon} size={24} color={disabled ? t.colors.textMuted : t.colors.primaryText} />
+      ) : (
+        <Text style={[styles.text, primary && styles.primary, disabled && styles.disabled]}>
+          {title}
+        </Text>
+      )}
     </Pressable>
   )
 }

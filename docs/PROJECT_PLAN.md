@@ -1,7 +1,7 @@
 # Expense Tracker — Project Plan & Status
 
 > **Read this first in every new chat.** It is the single source of truth for what is built, how it is built, what is left, and how we work.
-> Last updated: 2026-12-25 · Latest commit: Step 7 done (`f00ceb5`); Step 8.1 (tabs) applied, not committed yet · Next: Step 8.2
+> Last updated: 2026-12-25 · Latest commit: Step 8.1 tabs (`673ead1`); Step 8.2 accounts applied, not committed yet · Next: Step 8.3
 
 ---
 
@@ -258,7 +258,7 @@ Budgets with progress bars (spent vs amount).
 Sub-items:
 
 1. Bottom tabs ✅ (next commit). `(app)/_layout` Stack = `(tabs)` (header hidden) + the modals, so modals cover the tab bar. `(app)/(tabs)/_layout` uses **JS tabs** (`import { Tabs } from 'expo-router/js-tabs'`; the old `Tabs` export from `expo-router` is deprecated in SDK 58): Home / Transactions / Budgets / Accounts, theme colors, same header look as the Stack. Native tabs (`expo-router/native-tabs`) were skipped: iOS 26 glass bar draws over content and its height can't be measured (FAB + lists would need guesswork). Home and Transactions moved into `(tabs)/` (URLs unchanged: groups aren't in the path). Read-only `budgets.tsx` (this month, `BudgetBar` list, same cache as Home) and `accounts.tsx` (total from `summary.totalBalance` + `AccountRow` list, negative balance in red). New `components/StatusViews.tsx` (`LoadingView`, `ErrorView`), `components/AccountRow.tsx`, `accountIcons` + `icons.home`. `Fab` no longer adds the safe-area inset (the tab bar handles it); Transactions list bottom padding likewise. ESLint ignores `**/.expo/**`
-2. Accounts: add + rename/archive
+2. Accounts ✅ (next commit). `(app)/account/new.tsx` (modal: type chips that wrap, name, balance; Cancel / Save in the header). Balance input is positive-only (decimal keypad has no minus); for a credit card it is "Amount you owe" and is sent negative. `(app)/account/[id].tsx` (modal: `AccountRow` summary, rename only (API can't change type/balance), "Archive account" danger button + confirm). No GET-one endpoint: the account comes from the cached `useAccounts()` list. Accounts tab: rows open the edit modal, "+" in the header (`HeaderButton` got an `icon` prop) and an "Add account" button. `useCreateAccount` / `useUpdateAccount` / `useArchiveAccount` (forms → `mutateAsync`, `refetchMoneyData`; archive does **not** return the refetch promise, so the modal closes before the list refetch and never flashes "Account not found"). `lib/account-types.ts` holds type labels
 3. Budgets: add / edit / delete + month switcher
 4. Categories: add custom categories (used by the pickers)
 

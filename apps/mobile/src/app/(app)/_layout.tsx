@@ -25,6 +25,11 @@ export default function AppLayout() {
         name="transaction/[id]"
         options={{ presentation: 'modal', title: 'Edit transaction' }}
       />
+      <Stack.Screen name="account/new" options={{ presentation: 'modal', title: 'New account' }} />
+      <Stack.Screen
+        name="account/[id]"
+        options={{ presentation: 'modal', title: 'Edit account' }}
+      />
     </Stack>
   )
 }

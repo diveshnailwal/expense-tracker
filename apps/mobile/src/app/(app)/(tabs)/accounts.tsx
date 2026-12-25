@@ -1,7 +1,9 @@
 import { formatMoney } from '@expense/shared'
+import { useRouter } from 'expo-router'
 import { Fragment, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { AccountRow } from '@/components/AccountRow'
+import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorView, LoadingView } from '@/components/StatusViews'
@@ -12,6 +14,7 @@ import { accountIcons } from '@/theme/icons'
 export default function AccountsScreen() {
   const t = useTheme()
   const styles = useStyles()
+  const router = useRouter()
   const accounts = useAccounts()
   // Total comes from the server (we never add money strings up in JS). Usually cached from Home
   const summary = useSummary()
@@ -64,11 +67,23 @@ export default function AccountsScreen() {
           accounts.data.map((account, i) => (
             <Fragment key={account.id}>
               {i > 0 && <View style={styles.divider} />}
-              <AccountRow account={account} />
+              <Pressable
+                onPress={() =>
+                  router.push({ pathname: '/account/[id]', params: { id: account.id } })
+                }
+                accessibilityRole="button"
+                accessibilityHint="Opens the account to rename or archive"
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <AccountRow account={account} />
+              </Pressable>
             </Fragment>
           ))
         )}
       </Card>
+
+      {/* The header has a "+" too; this one is easier to find, and to reach */}
+      <Button title="Add account" variant="secondary" onPress={() => router.push('/account/new')} />
     </ScrollView>
   )
 }
@@ -80,5 +95,6 @@ const useStyles = makeStyles((t) => ({
   totalAmount: { ...t.type.largeTitle, ...t.type.amount, color: t.colors.text },
   // Rows bring their own vertical padding, so the card only pads the sides
   card: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.xs },
-  divider: { height: 1, backgroundColor: t.colors.border }
+  divider: { height: 1, backgroundColor: t.colors.border },
+  pressed: { opacity: 0.6 }
 }))

@@ -3,11 +3,12 @@ import {
   toApiError,
   type Account,
   type Category,
+  type NewAccount,
   type Page,
   type Summary,
   type Transaction
 } from '@expense/api-client'
-import { formatMoney, type UpdateTransactionInput } from '@expense/shared'
+import { formatMoney, type UpdateAccountInput, type UpdateTransactionInput } from '@expense/shared'
 import {
   useMutation,
   useQueryClient,
@@ -175,3 +176,38 @@ export function useDeleteTransaction() {
 // "Swiggy" / "Food" / "Transfer": how a transaction is named in alerts
 export const txLabel = (tx: Pick<Transaction, 'type' | 'merchant' | 'category'>) =>
   tx.type === 'transfer' ? 'Transfer' : (tx.merchant ?? tx.category.name)
+
+// ---------- Accounts ----------
+// Not optimistic: these are forms. The screen waits (mutateAsync), and since onSettled
+// returns the refetch promise, the list is already updated when the modal closes.
+// refetchMoneyData: balances and totals change, and transaction rows show account names.
+
+export function useCreateAccount() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: NewAccount) => api.accounts.create(input),
+    onSettled: () => refetchMoneyData(queryClient)
+  })
+}
+
+export function useUpdateAccount() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: UpdateAccountInput }) =>
+      api.accounts.update(id, input),
+    onSettled: () => refetchMoneyData(queryClient)
+  })
+}
+
+export function useArchiveAccount() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.accounts.archive(id),
+    // Not returned, so mutateAsync doesn't wait for it: the edit screen closes first.
+    // Waiting would refetch the list while the screen is open, and it would flash
+    // "Account not found" (the archived account is no longer in the list)
+    onSettled: () => {
+      void refetchMoneyData(queryClient)
+    }
+  })
+}

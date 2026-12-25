@@ -2,17 +2,11 @@ import type { Account } from '@expense/api-client'
 import { formatMoney } from '@expense/shared'
 import { Text, View } from 'react-native'
 import { makeStyles, useTheme, withAlpha } from '@/theme'
+import { ACCOUNT_TYPE_LABEL } from '@/lib/account-types'
 import { accountIcons } from '@/theme/icons'
 import { Icon } from './Icon'
 
 const ICON_SIZE = 40
-
-const TYPE_LABEL: Record<Account['type'], string> = {
-  cash: 'Cash',
-  bank: 'Bank account',
-  credit_card: 'Credit card',
-  wallet: 'Wallet'
-}
 
 // Icon by type · name + type · balance
 export function AccountRow({ account }: { account: Account }) {
@@ -36,7 +30,7 @@ export function AccountRow({ account }: { account: Account }) {
         <Text style={styles.name} numberOfLines={1}>
           {account.name}
         </Text>
-        <Text style={styles.type}>{TYPE_LABEL[account.type]}</Text>
+        <Text style={styles.type}>{ACCOUNT_TYPE_LABEL[account.type]}</Text>
       </View>
 
       <Text style={[styles.balance, negative && { color: t.colors.expense }]}>

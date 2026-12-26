@@ -7,13 +7,14 @@ import budgetRoutes from './routes/budget'
 import reportRoutes from './routes/report'
 import { notFoundHandler, errorHandler } from './middleware/errorHandler'
 import { securityHeaders, corsPolicy } from './middleware/security'
+import { env } from './config/env'
 
 const app = express()
 
 // How many proxies (load balancers) sit in front of the app. Locally 0. On a host like
 // Render it's 1+, and then req.ip must come from X-Forwarded-For or every user looks
 // like the same IP (the proxy) to the rate limiter.
-app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0)
+app.set('trust proxy', env.TRUST_PROXY)
 
 app.use(securityHeaders)
 app.use(corsPolicy)

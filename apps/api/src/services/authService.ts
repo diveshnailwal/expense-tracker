@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import prisma from '../lib/prisma'
+import { env } from '../config/env'
 import { Prisma, User } from '../generated/prisma/client'
 import { AppError } from '../utils/AppError'
 import { DEFAULT_CATEGORIES } from '../constants/defaultCategories'
@@ -13,7 +14,7 @@ const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
 // ---------- Token helpers ----------
 
 const signAccessToken = (userId: number) =>
-  jwt.sign({ userId }, process.env.JWT_SECRET as string, { expiresIn: ACCESS_TOKEN_TTL })
+  jwt.sign({ userId }, env.JWT_SECRET, { expiresIn: ACCESS_TOKEN_TTL })
 
 // Refresh tokens are random strings (not JWTs) — the DB row is the source of truth
 // SHA-256 (not bcrypt): the token is already 256 random bits, and we need to look it up by hash

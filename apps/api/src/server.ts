@@ -32,11 +32,6 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' })
 })
 
-// TEMPORARY (Step 9.5c): shows which IP the app sees, to set TRUST_PROXY. Remove after.
-// app.get('/api/debug/ip', (req, res) => {
-//   res.json({ ip: req.ip, ips: req.ips, forwardedFor: req.headers['x-forwarded-for'] ?? null })
-// })
-
 app.get('/', (_req, res) => {
   res.json({ message: 'Expense Tracker API is running' })
 })

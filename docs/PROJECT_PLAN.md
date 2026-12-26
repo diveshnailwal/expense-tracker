@@ -287,6 +287,7 @@ Sub-items:
    - Render free: sleeps after 15 min without traffic, ~1 min cold start, 750 instance hours/month, no pre-deploy command (paid) → migrations run from the laptop by the user (`DATABASE_URL=<direct> pnpm api:migrate`) before pushing code that needs them. Render's own free Postgres expires after 30 days (why Neon)
    - Render: Node version from `NODE_VERSION` env > `.node-version` > `.nvmrc` > `engines`; pnpm preinstalled; Root Directory empty (whole workspace); health check path `/api/health` (new deploy goes live only when healthy, else the old one keeps running); sets `NODE_ENV=production` and `PORT` (default 10000); SIGTERM, then SIGKILL after 30 s. Proxy count not documented → calibrate `TRUST_PROXY` with a temporary `req.ip` check
 4. Mobile: `EXPO_PUBLIC_API_URL` = live URL, test on mobile data
+5. **Later, as its own learning step: move the API to AWS EC2** (decided 2026-12-26: Render + Neon first). EC2 teaches what Render hides: Linux + SSH, systemd (restart on crash/reboot), nginx reverse proxy, Security Groups (firewall), HTTPS (Android blocks plain `http://` in release builds: domain + Let's Encrypt, or CloudFront's `*.cloudfront.net`). Keep Neon (EC2 in Singapore, next to it). AWS free plan (checked 2026-12-26): $100 credit + up to $100 more, ends after **6 months** or when credits run out, then the account is suspended unless upgraded to Paid (spend limit from $20/month). So create the AWS account only when starting this step
 
 ### Step 10 — Offline-first (switch to a **development build** here)
 

@@ -1,5 +1,4 @@
 import express from 'express'
-import cors from 'cors'
 import authRoutes from './routes/auth'
 import accountRoutes from './routes/account'
 import categoryRoutes from './routes/category'
@@ -7,10 +6,17 @@ import transactionRoutes from './routes/transaction'
 import budgetRoutes from './routes/budget'
 import reportRoutes from './routes/report'
 import { notFoundHandler, errorHandler } from './middleware/errorHandler'
+import { securityHeaders, corsPolicy } from './middleware/security'
 
 const app = express()
 
-app.use(cors())
+// How many proxies (load balancers) sit in front of the app. Locally 0. On a host like
+// Render it's 1+, and then req.ip must come from X-Forwarded-For or every user looks
+// like the same IP (the proxy) to the rate limiter.
+app.set('trust proxy', Number(process.env.TRUST_PROXY) || 0)
+
+app.use(securityHeaders)
+app.use(corsPolicy)
 app.use(express.json())
 
 app.use('/api/auth', authRoutes)

@@ -1,7 +1,7 @@
 # Expense Tracker — Project Plan & Status
 
 > **Read this first in every new chat.** It is the single source of truth for what is built, how it is built, what is left, and how we work.
-> Last updated: 2026-12-25 · Latest commit: Step 8.4 categories list + add (`884a3a0`); Step 8.5 category edit/delete + Step 9 onboarding applied, not committed yet · Next: Step 10
+> Last updated: 2026-12-25 · Latest commit: Step 8.5 + 9 category edit/delete, onboarding (`2102dc0`); Step 9.5a security middleware applied, not committed yet · Next: Step 9.5b
 
 ---
 
@@ -273,7 +273,18 @@ Add a bank account after signup (later with `last4` for SMS mapping).
 - **Shared form:** `lib/account-form.ts` (`accountFormSchema`, `emptyAccountForm`, `toBalance` = credit card owed → negative) + `components/AccountFields.tsx` (type chips with optional `types`, name with a hint per type, balance) used by both `account/new.tsx` and onboarding
 - Tests: session logic unit test against the real `session.ts` / `onboarding.ts` / `auth-store.ts` with SecureStore + API stubbed (9 PASS)
 
-### Step 10 — Offline-first (switch to a **development build** here) ⬅️ NEXT
+### Step 9.5 — Deploy the API ⬅️ NEXT
+
+Moved up from Phase 6: the phone only reaches the API on the same WiFi as the Mac, Step 10 (offline) needs real network testing, and Play internal testing needs a public API. The user wants to **learn** this step: Claude does the work but explains each piece (concept, why, what breaks without it, how to check it).
+
+Sub-items:
+
+1. Security middleware ✅ (next commit). `src/middleware/security.ts`: `helmet()` v9 (safe headers, removes `X-Powered-By`; **needs Node 22+**), `cors({ origin: CORS_ORIGINS list })` (browsers only; the mobile app sends no `Origin`, so it's never blocked; empty = no website allowed), `authLimiter` on `POST /auth/login` + `/auth/register` (express-rate-limit v8: 10 **failed** tries per IP per 15 min, `skipSuccessfulRequests`, 429 `{ message }` + `RateLimit` / `Retry-After` headers; in-memory, resets on restart, one count per server instance). `/auth/refresh` is not limited (a refresh token can't be guessed). `server.ts`: `app.set('trust proxy', TRUST_PROXY || 0)`: 0 locally (a faked `X-Forwarded-For` can't dodge the limit); on the host set it to the number of proxies in front, else every user shares the proxy's IP. New env vars in `.env.example`. Tests: 20 PASS (headers, CORS allow/deny/preflight, limit, fake-IP, trust proxy)
+2. Production build: `build` / `start` in the monorepo (shared built first), `engines.node`, env check at startup, `prisma migrate deploy`
+3. Hosting: managed Postgres + web service, env vars, health check, `TRUST_PROXY` calibrated with a temporary `req.ip` check
+4. Mobile: `EXPO_PUBLIC_API_URL` = live URL, test on mobile data
+
+### Step 10 — Offline-first (switch to a **development build** here)
 
 `persistQueryClient` + **MMKV**, paused mutations resume via `onlineManager` + NetInfo. MMKV is native, so Expo Go is no longer enough: use `npx expo run:android` (Android SDK + Java 17 are installed) or EAS. On iPhone, a dev build needs Apple signing.
 
@@ -283,17 +294,16 @@ Add a bank account after signup (later with `last4` for SMS mapping).
 
 ## 9. What's LEFT — deferred backend items (do when relevant)
 
-| #   | Item                                                    | How / when                                                                                                                                                  |
-| --- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 3   | `PENDING` transactions must not touch balance           | With Phase 4 (SMS). Add `status` enum; `balanceChanges` applies only to CONFIRMED                                                                           |
-| 4   | Timezone                                                | Store UTC; client sends `from/to` as full ISO with offset (lists already do). Reports/budgets still use server-local month boundaries → accept a `tz` param |
-| 6   | helmet, CORS whitelist, express-rate-limit on `/auth/*` | Before the first deploy (Phase 6), or when the web app arrives (CORS)                                                                                       |
-| 11  | Reports via SQL                                         | `monthly-trend` runs 12 queries; use one `groupBy`/raw SQL with `date_trunc('month', date)`. Only `reportService.sumByType` needs to change                 |
-| 12  | pino logs + vitest/supertest tests                      | Start with a unit test of the pure `balanceChanges()`, then auth + transfer flows                                                                           |
-| —   | Category type vs transaction type                       | Create/update accept an income category on an expense. Check `category.type === tx.type` (skip for transfers) in `transactionService`                       |
-| —   | Budgets N+1                                             | `listBudgets` runs one aggregate per budget → one groupBy                                                                                                   |
-| —   | `RefreshToken` cleanup                                  | Cron (Phase 5) to delete expired/revoked rows                                                                                                               |
-| —   | Web refresh token                                       | Store it in an httpOnly cookie for web (Phase 3)                                                                                                            |
+| #   | Item                                          | How / when                                                                                                                                                  |
+| --- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3   | `PENDING` transactions must not touch balance | With Phase 4 (SMS). Add `status` enum; `balanceChanges` applies only to CONFIRMED                                                                           |
+| 4   | Timezone                                      | Store UTC; client sends `from/to` as full ISO with offset (lists already do). Reports/budgets still use server-local month boundaries → accept a `tz` param |
+| 11  | Reports via SQL                               | `monthly-trend` runs 12 queries; use one `groupBy`/raw SQL with `date_trunc('month', date)`. Only `reportService.sumByType` needs to change                 |
+| 12  | pino logs + vitest/supertest tests            | Start with a unit test of the pure `balanceChanges()`, then auth + transfer flows                                                                           |
+| —   | Category type vs transaction type             | Create/update accept an income category on an expense. Check `category.type === tx.type` (skip for transfers) in `transactionService`                       |
+| —   | Budgets N+1                                   | `listBudgets` runs one aggregate per budget → one groupBy                                                                                                   |
+| —   | `RefreshToken` cleanup                        | Cron (Phase 5) to delete expired/revoked rows                                                                                                               |
+| —   | Web refresh token                             | Store it in an httpOnly cookie for web (Phase 3)                                                                                                            |
 
 ---
 
@@ -365,7 +375,7 @@ FCM budget alerts at 80% / 100%, recurring transactions (node-cron), search, cal
 
 ### Phase 6 — Release (~1 week)
 
-Privacy policy, Play SMS declaration, Sentry, GitHub Actions CI (lint, typecheck, test, build), deploy the API (Railway/Render + managed Postgres; `/api/health` is ready for health checks), EAS build → internal testing → production. Add helmet / rate-limit / CORS (item 6) before deploy.
+Privacy policy, Play SMS declaration, Sentry, GitHub Actions CI (lint, typecheck, test, build), deploy the API (Railway/Render + managed Postgres; `/api/health` is ready for health checks), EAS build → internal testing → production. API deploy moved up to Step 9.5.
 
 ---
 

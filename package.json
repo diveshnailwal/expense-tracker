@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
+    "api:build": "turbo build --filter=@expense/api...",
+    "api:start": "pnpm --filter @expense/api start",
     "typecheck": "turbo typecheck",
     "lint": "turbo lint",
     "format": "prettier --write .",

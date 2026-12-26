@@ -1,6 +1,6 @@
 import cors from 'cors'
 import helmet from 'helmet'
-import rateLimit from 'express-rate-limit'
+import { rateLimit } from 'express-rate-limit'
 
 // Safe default response headers (and no `X-Powered-By: Express`)
 export const securityHeaders = helmet()

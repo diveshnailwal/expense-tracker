@@ -1,7 +1,7 @@
 # Expense Tracker — Project Plan & Status
 
 > **Read this first in every new chat.** It is the single source of truth for what is built, how it is built, what is left, and how we work.
-> Last updated: 2026-12-26 · Latest commit: `cdc9954` (debug route commented out after calibrating `TRUST_PROXY`) · API is live at https://expense-tracker-n7mt.onrender.com · Next: Step 9.5d (mobile → live API)
+> Last updated: 2026-12-26 · Step 9.5 done: API live at https://expense-tracker-n7mt.onrender.com, the app talks to it · Next: Step 10.1 (development build) · Goal: the **full roadmap**, faster ("mix" mode, see §2)
 
 ---
 
@@ -33,13 +33,13 @@ Web → dashboard: charts, filters, table, export
 This is a **learning project**. The user is a developer with about 1 year of experience who wants to understand real-world code.
 
 1. **One item at a time.** Never do a whole phase in one go.
-2. **The user pastes the code.** Give code in chat with the exact file path and where to paste it. Do not edit project files, unless the user explicitly says "khud kar do" (do it yourself) for a fix.
+2. **Mix mode (since 2026-12-26, to finish the full roadmap faster).** Routine code (screens like existing ones, wiring, styles, docs): Claude writes it directly into the files after verifying it in the scratchpad, then summarises. Parts that teach a **new concept** (dev builds, signing, offline sync, new native libraries): the user types them, with Claude's code in chat + exact file/location. Say upfront which part is which. (Before this: the user pasted everything; "khud kar do" let Claude write one step.)
 3. **Replies in Hinglish, short and to the point.** No beginner basics, no quizzes.
 4. After each step, explain briefly: **what changed → why → which pattern/concept → gotchas**.
 5. **Verify before giving code.** Copy the repo to the scratchpad (`git archive HEAD | tar -x -C <scratch>`, plus copy `apps/api/.env`). Build and test there:
    - Use a throwaway DB `expense_tracker_scratch_test` (create it, `prisma migrate deploy`, drop it afterwards).
    - Run the scratch API on port **5001** (`DATABASE_URL=... PORT=5001 npx ts-node --transpile-only src/index.ts` from `apps/api`; do not use turbo, because turbo strips env vars).
-   - **Never write to the user's real DB.** Read-only `psql` checks are fine.
+   - **Never write to the user's real DB** (local or the live Neon DB). Read-only `psql` checks are fine.
 6. When the user says "done": verify their work (`pnpm typecheck`, diff against the scratch version, `git status`), point out mistakes, then move on.
 7. Confirm with the user before any DB migration. The user runs migrations and git commits themselves.
 8. Give API test requests as `curl` commands (the user pastes them into Postman).
@@ -273,7 +273,7 @@ Add a bank account after signup (later with `last4` for SMS mapping).
 - **Shared form:** `lib/account-form.ts` (`accountFormSchema`, `emptyAccountForm`, `toBalance` = credit card owed → negative) + `components/AccountFields.tsx` (type chips with optional `types`, name with a hint per type, balance) used by both `account/new.tsx` and onboarding
 - Tests: session logic unit test against the real `session.ts` / `onboarding.ts` / `auth-store.ts` with SecureStore + API stubbed (9 PASS)
 
-### Step 9.5 — Deploy the API ⬅️ NEXT
+### Step 9.5 — Deploy the API ✅
 
 Moved up from Phase 6: the phone only reaches the API on the same WiFi as the Mac, Step 10 (offline) needs real network testing, and Play internal testing needs a public API. The user wants to **learn** this step: Claude does the work but explains each piece (concept, why, what breaks without it, how to check it).
 
@@ -291,12 +291,20 @@ Sub-items:
    - **`TRUST_PROXY=3`, measured** with a temporary `/api/debug/ip` route: chain = client → Cloudflare (Delhi edge, `162.158.x`) → Render load balancer (private `10.x`, a different one per request) → a local proxy on the same machine (`::1`) → app. Express counts from the right, so 3 = the client's real IP; a faked `X-Forwarded-For: 1.2.3.4` stays ignored (tested). If rate limiting acts odd (everyone blocked together, or nobody) or the host changes (AWS), re-measure the same way
    - **Order for a deploy with a new migration:** first, from the laptop, `DATABASE_URL=<Neon direct URL> pnpm api:migrate`; then push. Old code keeps working on the new table shape only if migrations add things (new column / table) rather than rename or drop
    - A brief 502 can show while Render swaps the old instance for the new one
-4. Mobile ⬅️ NEXT (in progress). Done: `apps/mobile/.env.local` (git-ignored, dev only) = `EXPO_PUBLIC_API_URL=https://expense-tracker-n7mt.onrender.com/api`; comment it out (`#`) + restart `pnpm mobile` to go back to the local API. `api.ts` logs `API: <url>` in dev (`__DEV__`). Expo SDK 58 loads `.env.development.local` > `.env.local` > `.env.development` > `.env` for `expo start` (production builds use the `.production` files); `EXPO_PUBLIC_` values are pasted into the JS bundle at build time → public, never a secret; only `process.env.EXPO_PUBLIC_X` dot access is replaced. Release builds will get the URL from EAS environment variables, not `.env.local`. Password fields: `FormInput` shows an eye toggle on any `secureTextEntry` field (`icons.show` / `icons.hide`). Tested: register + login on iOS and Android with the same account (each device has its own refresh-token row; logout revokes only that device). Left: cold start (Render sleeps after 15 min, wakes in ~1 min, but api-client times out after 15 s → "Could not reach the server")
+4. Mobile ✅. Done: `apps/mobile/.env.local` (git-ignored, dev only) = `EXPO_PUBLIC_API_URL=https://expense-tracker-n7mt.onrender.com/api`; comment it out (`#`) + restart `pnpm mobile` to go back to the local API. `api.ts` logs `API: <url>` in dev (`__DEV__`). Expo SDK 58 loads `.env.development.local` > `.env.local` > `.env.development` > `.env` for `expo start` (production builds use the `.production` files); `EXPO_PUBLIC_` values are pasted into the JS bundle at build time → public, never a secret; only `process.env.EXPO_PUBLIC_X` dot access is replaced. Release builds will get the URL from EAS environment variables, not `.env.local`. Password fields: `FormInput` shows an eye toggle on any `secureTextEntry` field (`icons.show` / `icons.hide`). Tested: register + login on iOS and Android with the same account (each device has its own refresh-token row; logout revokes only that device). Cold start: Render sleeps after 15 min and wakes in ~30-60 s, but api-client times out after 15 s. Queries survive (React Query retries twice: measured ~31 s to load Home); mutations don't retry on purpose (no double saves) → "Could not reach the server". Fix: `api.ts` `wakeServer()` sends a fire-and-forget `fetch(API_URL/health)` on app start and whenever `AppState` becomes `active`, so the server is awake by the time the user saves. Not a full fix (app left open and idle 15+ min); the real fix is a paid instance or the AWS step
 5. **Later, as its own learning step: move the API to AWS EC2** (decided 2026-12-26: Render + Neon first). EC2 teaches what Render hides: Linux + SSH, systemd (restart on crash/reboot), nginx reverse proxy, Security Groups (firewall), HTTPS (Android blocks plain `http://` in release builds: domain + Let's Encrypt, or CloudFront's `*.cloudfront.net`). Keep Neon (EC2 in Singapore, next to it). AWS free plan (checked 2026-12-26): $100 credit + up to $100 more, ends after **6 months** or when credits run out, then the account is suspended unless upgraded to Paid (spend limit from $20/month). So create the AWS account only when starting this step
 
-### Step 10 — Offline-first (switch to a **development build** here)
+### Step 10 — Offline-first (switch to a **development build** here) ⬅️ NEXT
 
 `persistQueryClient` + **MMKV**, paused mutations resume via `onlineManager` + NetInfo. MMKV is native, so Expo Go is no longer enough: use `npx expo run:android` (Android SDK + Java 17 are installed) or EAS. On iPhone, a dev build needs Apple signing.
+
+Sub-items (mix mode: **[user]** = the user types it with guidance, **[Claude]** = Claude writes it directly):
+
+1. **[user] Development build (Android first).** Pick the permanent app id (`android.package` / `ios.bundleIdentifier` in `app.json`, e.g. `com.<name>.expensetracker`; it can never change once on the Play Store). `npx expo install expo-dev-client`, phone on USB with USB debugging, `npx expo run:android --device` (prebuild creates `android/` + `ios/`; both are already git-ignored in `apps/mobile/.gitignore`: CNG, they are regenerated). After that `pnpm mobile` targets the dev build instead of Expo Go. Rebuild (`npx expo prebuild --clean` + `run:android`) after adding a native library or changing `app.json`. iPhone: a local Xcode build with a free Apple ID is the only no-cost way (EAS device builds need the paid account); do it later
+2. **[user + Claude] Persist the cache.** `react-native-mmkv` v4 (Nitro module: `npx expo install react-native-mmkv react-native-nitro-modules`, `createMMKV()`) + `@tanstack/react-query-persist-client` + `@tanstack/query-async-storage-persister` (the sync persister is deprecated). `PersistQueryClientProvider`; `gcTime` ≥ `maxAge` (default 24 h), else the stored cache is thrown away. App opens offline → last data shows
+3. **[user + Claude] Offline saves.** NetInfo (`@react-native-community/netinfo`) → `onlineManager`; mutations made offline pause and resume when back online (`resumePausedMutations` in the provider's `onSuccess`, `setMutationDefaults` so restored mutations know their function). Optimistic rows on Home / list. Watch out for double saves and temp ids
+4. **[Claude] Offline UI.** Banner "You're offline, changes will sync", a pending badge on unsynced rows
+5. **Then:** ship Phase 2 to Play Store **internal testing** (EAS build, production `EXPO_PUBLIC_API_URL` via EAS env vars) before starting SMS
 
 **Then:** ship Phase 2 to Play Store **internal testing** before starting SMS.
 

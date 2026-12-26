@@ -1,6 +1,7 @@
 import { createApi, type Tokens, type TokenStorage } from '@expense/api-client'
 import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
+import { AppState } from 'react-native'
 import { useAuthStore } from './auth-store'
 
 const TOKENS_KEY = 'auth.tokens'
@@ -26,4 +27,17 @@ export const api = createApi({
   storage: tokenStorage,
   // Refresh token rejected → api-client already cleared tokens; we just flip the UI to logged out
   onSessionExpired: () => useAuthStore.getState().signOut()
+})
+
+// Render's free server sleeps after 15 min without traffic and takes ~30-60 s to wake up.
+// Poke it the moment the app opens or comes back to the foreground, so it's awake (or
+// almost) by the time the user saves something. Fire-and-forget: the result doesn't matter.
+const wakeServer = () => {
+  fetch(`${API_URL}/health`).catch(() => {
+    // Offline or still waking: fine, the real requests will retry or show an error
+  })
+}
+wakeServer()
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') wakeServer()
 })

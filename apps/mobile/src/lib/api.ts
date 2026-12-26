@@ -19,7 +19,8 @@ export const tokenStorage: TokenStorage = {
 // The API runs on the same Mac, port 5000. Set EXPO_PUBLIC_API_URL to override (e.g. production).
 const devHost = Constants.expoConfig?.hostUri?.split(':')[0] ?? 'localhost'
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost}:5000/api`
-
+// Dev only: shows in the Metro terminal which server the app is talking to
+if (__DEV__) console.log(`API: ${API_URL}`)
 export const api = createApi({
   baseURL: API_URL,
   storage: tokenStorage,

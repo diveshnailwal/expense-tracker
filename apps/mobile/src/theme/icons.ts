@@ -29,7 +29,9 @@ export const icons = {
   previous: sym('chevron.left', 'chevron_left'),
   next: sym('chevron.right', 'chevron_right'),
   check: sym('checkmark', 'check'),
-  categories: sym('tag', 'sell')
+  categories: sym('tag', 'sell'),
+  show: sym('eye', 'visibility'),
+  hide: sym('eye.slash', 'visibility_off')
 } satisfies Record<string, IconName>
 
 // One icon per account type (accounts have no icon of their own yet)

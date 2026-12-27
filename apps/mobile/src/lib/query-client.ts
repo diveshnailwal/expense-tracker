@@ -1,6 +1,7 @@
 import { toApiError } from '@expense/api-client'
+import NetInfo from '@react-native-community/netinfo'
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
-import { focusManager, QueryClient } from '@tanstack/react-query'
+import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query'
 import { AppState, Platform } from 'react-native'
 import { queryCacheStorage } from './storage'
 
@@ -24,8 +25,13 @@ export const queryClient = new QueryClient({
         return failureCount < 2
       }
     },
-    // A failed "add expense" must not be silently sent twice
-    mutations: { retry: false }
+    mutations: {
+      // A failed "add expense" must not be silently sent twice
+      retry: false,
+      // Offline → fail at once with "Could not reach the server" (as before), instead of
+      // waiting for the network. Only "add expense" will opt in to waiting (10.3b)
+      networkMode: 'always'
+    }
   }
 })
 
@@ -36,3 +42,11 @@ export const persister = createAsyncStoragePersister({ storage: queryCacheStorag
 AppState.addEventListener('change', (state) => {
   if (Platform.OS !== 'web') focusManager.setFocused(state === 'active')
 })
+
+// RN has no browser "online/offline" events either — NetInfo tells React Query.
+// Offline: queries pause instead of failing; back online: paused work resumes, queries refetch
+onlineManager.setEventListener((setOnline) =>
+  NetInfo.addEventListener((state) => {
+    setOnline(!!state.isConnected)
+  })
+)

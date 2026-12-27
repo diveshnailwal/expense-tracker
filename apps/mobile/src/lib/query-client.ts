@@ -43,6 +43,17 @@ AppState.addEventListener('change', (state) => {
   if (Platform.OS !== 'web') focusManager.setFocused(state === 'active')
 })
 
+// After the saved cache is restored (PersistQueryClientProvider onSuccess): send the expenses
+// that were queued offline before the app was closed.
+// onlineManager says "online" until NetInfo's first answer arrives, so ask NetInfo first:
+// otherwise a queued expense could be sent while still offline, fail, and be lost.
+export const resumeQueuedSaves = async () => {
+  const { isConnected } = await NetInfo.fetch()
+  onlineManager.setOnline(!!isConnected)
+  // Offline: they stay paused, and React Query sends them by itself once back online
+  await queryClient.resumePausedMutations()
+}
+
 // RN has no browser "online/offline" events either — NetInfo tells React Query.
 // Offline: queries pause instead of failing; back online: paused work resumes, queries refetch
 onlineManager.setEventListener((setOnline) =>

@@ -6,11 +6,21 @@ import { useEffect } from 'react'
 import { useAuthStore } from '@/lib/auth-store'
 import { restoreSession } from '@/lib/session'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
-import { CACHE_BUSTER, CACHE_MAX_AGE, persister, queryClient } from '@/lib/query-client'
+import { setupMutationDefaults } from '@/lib/mutations'
+import {
+  CACHE_BUSTER,
+  CACHE_MAX_AGE,
+  persister,
+  queryClient,
+  resumeQueuedSaves
+} from '@/lib/query-client'
 import { navigationThemes, useTheme } from '@/theme'
 
 // Module scope (not inside the component) so it runs before the first render
 void SplashScreen.preventAutoHideAsync()
+
+// Before the saved cache is restored: expenses queued offline need their function back
+setupMutationDefaults()
 
 export default function RootLayout() {
   const status = useAuthStore((s) => s.status)
@@ -39,6 +49,7 @@ export default function RootLayout() {
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={{ persister, maxAge: CACHE_MAX_AGE, buster: CACHE_BUSTER }}
+      onSuccess={resumeQueuedSaves}
     >
       {/* Headers, back buttons and screen backgrounds drawn by expo-router use our colors */}
       <ThemeProvider value={navigationThemes[t.scheme]}>

@@ -50,8 +50,14 @@ export default function AddExpenseScreen() {
   const createExpense = useCreateExpense()
   const onSave = () => {
     if (empty || !account || !category) return
-    createExpense.mutate({ amount: toAmount(amount), account, category })
+    createExpense.mutate({
+      amount: toAmount(amount),
+      account,
+      category,
+      date: new Date().toISOString()
+    })
     // Close right away: Home already shows the new row (optimistic update).
+    // Offline: it waits on the phone and is sent once back online.
     // If the request fails, the mutation undoes that and shows an alert.
     router.dismiss()
   }

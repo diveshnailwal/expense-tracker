@@ -101,7 +101,8 @@ export default function HomeScreen() {
         <Section title="Budgets" icon={icons.budget}>
           {budgets.isPending ? (
             <ActivityIndicator color={t.colors.primary} style={styles.loading} />
-          ) : budgets.isError ? (
+          ) : !budgets.data ? (
+            // Only when nothing is cached: a failed refetch keeps showing the saved budgets
             <Text style={styles.errorText}>{toApiError(budgets.error).message}</Text>
           ) : budgets.data.length === 0 ? (
             <EmptyState icon={icons.budget} text="No budgets for this month" />

@@ -5,8 +5,8 @@ import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
 import { useAuthStore } from '@/lib/auth-store'
 import { restoreSession } from '@/lib/session'
-import { QueryClientProvider } from '@tanstack/react-query'
-import { queryClient } from '@/lib/query-client'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import { CACHE_BUSTER, CACHE_MAX_AGE, persister, queryClient } from '@/lib/query-client'
 import { navigationThemes, useTheme } from '@/theme'
 
 // Module scope (not inside the component) so it runs before the first render
@@ -34,7 +34,12 @@ export default function RootLayout() {
   if (status === 'loading') return null
 
   return (
-    <QueryClientProvider client={queryClient}>
+    // Like QueryClientProvider, plus: restores the saved cache on start (queries wait for it,
+    // so they don't fetch twice) and keeps saving every change to the phone
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{ persister, maxAge: CACHE_MAX_AGE, buster: CACHE_BUSTER }}
+    >
       {/* Headers, back buttons and screen backgrounds drawn by expo-router use our colors */}
       <ThemeProvider value={navigationThemes[t.scheme]}>
         {/* auto = dark icons on light screens, light icons on dark screens */}
@@ -48,6 +53,6 @@ export default function RootLayout() {
           </Stack.Protected>
         </Stack>
       </ThemeProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   )
 }

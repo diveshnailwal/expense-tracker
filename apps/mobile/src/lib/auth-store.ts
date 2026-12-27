@@ -1,6 +1,6 @@
 import type { PublicUser } from '@expense/api-client'
 import { create } from 'zustand'
-import { queryClient } from './query-client'
+import { persister, queryClient } from './query-client'
 
 type AuthStatus = 'loading' | 'signedIn' | 'signedOut'
 
@@ -26,5 +26,7 @@ export const useAuthStore = create<AuthState>()((set) => ({
     set({ status: 'signedOut', user: null, needsOnboarding: false })
     // Wipe cached data, so the next user never sees the previous user's expenses
     queryClient.clear()
+    // ...and the copy saved on the phone (the 1s-delayed save could miss a quick app kill)
+    void persister.removeClient()
   }
 }))

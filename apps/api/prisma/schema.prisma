@@ -96,8 +96,13 @@ model Transaction {
   merchant    String?
   date        DateTime          @default(now())
   source      TransactionSource @default(manual)
-  createdAt   DateTime          @default(now())
+   createdAt   DateTime          @default(now())
+  // Made by the phone for each new expense: the same save arriving twice (retry after a
+  // timeout, queued offline) is recognised and not created twice. null = sent without one
+  clientId    String?
 
+  // Per user. Postgres lets many rows have NULL here, so old rows are fine
+  @@unique([userId, clientId])
   @@index([userId, date, id])
 
 }

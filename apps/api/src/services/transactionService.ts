@@ -66,9 +66,23 @@ const findOwnedTransaction = async (userId: number, id: number) => {
   return transaction
 }
 
+// The row this user already created with this clientId (null = none yet)
+const findByClientId = (userId: number, clientId: string) =>
+  prisma.transaction.findUnique({
+    where: { userId_clientId: { userId, clientId } },
+    include: withRelations
+  })
+
 export const createTransaction = async (userId: number, input: CreateTransactionInput) => {
-  const { accountId, categoryId, type } = input
+  const { accountId, categoryId, type, clientId } = input
   const toAccountId = type === 'transfer' ? input.toAccountId! : null // ! is safe: schema refine guarantees it
+
+  // Seen this clientId before (the app retried after a timeout, or sent a queued save again):
+  // the first request already created it → answer with that row, don't add (or charge) it twice
+  if (clientId) {
+    const existing = await findByClientId(userId, clientId)
+    if (existing) return existing
+  }
 
   // Every id sent by the client must belong to this user
   await findOwnedAccount(userId, accountId)
@@ -77,29 +91,39 @@ export const createTransaction = async (userId: number, input: CreateTransaction
 
   const amount = new Prisma.Decimal(input.amount)
 
-  // All-or-nothing: if a balance update fails, the transaction row is rolled back too
-  return prisma.$transaction(async (tx) => {
-    const transaction = await tx.transaction.create({
-      data: {
-        userId,
-        accountId,
-        toAccountId,
-        categoryId,
-        type,
-        amount,
-        note: input.note,
-        merchant: input.merchant,
-        date: input.date ?? new Date(),
-        source: input.source ?? 'manual'
-      },
-      include: withRelations
+  try {
+    // All-or-nothing: if a balance update fails, the transaction row is rolled back too
+    return await prisma.$transaction(async (tx) => {
+      const transaction = await tx.transaction.create({
+        data: {
+          userId,
+          accountId,
+          toAccountId,
+          categoryId,
+          type,
+          amount,
+          note: input.note,
+          merchant: input.merchant,
+          date: input.date ?? new Date(),
+          source: input.source ?? 'manual',
+          clientId
+        },
+        include: withRelations
+      })
+
+      await updateBalances(tx, transaction, 'apply')
+      return transaction
     })
-
-    await updateBalances(tx, transaction, 'apply')
-    return transaction
-  })
+  } catch (err) {
+    // Two copies at the same moment: both passed the check above, the unique index let only
+    // one in. This one's DB transaction (balance update included) was rolled back → return the winner
+    if (clientId && err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      const existing = await findByClientId(userId, clientId)
+      if (existing) return existing
+    }
+    throw err
+  }
 }
-
 // Newest first. Returns one page + a cursor for the next page (null = no more).
 export const listTransactions = async (userId: number, query: TransactionQuery) => {
   const { type, accountId, categoryId, from, to, q, cursor, limit } = query

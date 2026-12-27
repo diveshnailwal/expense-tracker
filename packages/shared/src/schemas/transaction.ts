@@ -14,7 +14,10 @@ const transactionFields = z.object({
   note: z.string().trim().max(200).optional(),
   merchant: z.string().trim().max(100).optional(),
   date: z.coerce.date().optional(),
-  source: z.enum(TransactionSource).optional()
+  source: z.enum(TransactionSource).optional(),
+  // Idempotency key: a random id the app makes once per new expense. The same id sent again
+  // (retry, queued offline) returns the first result instead of creating a second row
+  clientId: z.uuid().optional()
 })
 
 // Rules that involve more than one field

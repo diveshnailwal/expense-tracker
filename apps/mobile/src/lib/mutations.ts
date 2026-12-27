@@ -60,8 +60,11 @@ const refetchMoneyData = (queryClient: QueryClient) =>
 //   can't be saved. After an app kill React Query finds them again by mutationKey.
 // So: the module's queryClient (not useQueryClient(), this isn't inside a component), and all
 // callbacks here, not on mutate() (the add screen closes right after mutate()).
+// Also used to count expenses that haven't reached the server yet (lib/network.ts)
+export const CREATE_EXPENSE_KEY = ['transactions', 'create'] as const
+
 const createExpenseOptions = mutationOptions({
-  mutationKey: ['transactions', 'create'],
+  mutationKey: CREATE_EXPENSE_KEY,
   // Offline → don't fail: wait (paused, saved with the cache) and send it when the phone is
   // back online. Every other mutation fails at once offline (default 'always', query-client.ts)
   networkMode: 'online',

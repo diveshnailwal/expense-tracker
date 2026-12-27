@@ -9,6 +9,7 @@ import { Card } from '@/components/Card'
 import { EmptyState } from '@/components/EmptyState'
 import { HeaderButton } from '@/components/HeaderButton'
 import { MonthSwitcher } from '@/components/MonthSwitcher'
+import { OfflineBanner } from '@/components/OfflineBanner'
 import { ErrorView, LoadingView } from '@/components/StatusViews'
 import type { Period } from '@/lib/period'
 import { useBudgets } from '@/lib/queries'
@@ -95,6 +96,8 @@ export default function BudgetsScreen() {
           )
         }}
       />
+
+      <OfflineBanner />
 
       <View style={styles.month}>
         <MonthSwitcher period={period} onChange={setPeriod} />

@@ -12,6 +12,8 @@ type Props = {
   >
   // The transactions list shows the date in a day heading above, so it hides it here
   showDate?: boolean
+  // Saved on this phone, not on the server yet (queued offline / being sent)
+  pending?: boolean
 }
 
 const SIGN = { income: '+', expense: '-', transfer: '' } as const
@@ -23,7 +25,7 @@ const AMOUNT_COLOR: Record<Transaction['type'], keyof Palette> = {
   transfer: 'textMuted'
 }
 
-export function TransactionRow({ transaction: tx, showDate = true }: Props) {
+export function TransactionRow({ transaction: tx, showDate = true, pending = false }: Props) {
   const t = useTheme()
   const styles = useStyles()
   // Merchant ("Swiggy") says the most, then the note, then just the category
@@ -39,7 +41,11 @@ export function TransactionRow({ transaction: tx, showDate = true }: Props) {
         </Text>
         <Text style={styles.subtitle} numberOfLines={1}>
           {tx.category.name} · {tx.account.name}
-          {showDate && ` · ${formatShortDate(tx.date)}`}
+          {pending ? (
+            <Text style={styles.pending}> · Not synced yet</Text>
+          ) : (
+            showDate && ` · ${formatShortDate(tx.date)}`
+          )}
         </Text>
       </View>
 
@@ -61,5 +67,7 @@ const useStyles = makeStyles((t) => ({
   middle: { flex: 1, gap: t.spacing.xs },
   title: { ...t.type.body, fontWeight: '600', color: t.colors.text },
   subtitle: { ...t.type.caption, color: t.colors.textMuted },
+  // warning is a text color on surface (cards), contrast checked in tokens.ts
+  pending: { color: t.colors.warning, fontWeight: '600' },
   amount: { ...t.type.body, ...t.type.amount, fontWeight: '600' }
 }))

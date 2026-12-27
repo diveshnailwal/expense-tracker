@@ -11,6 +11,7 @@ import { CategoryIcon } from '@/components/CategoryIcon'
 import { CategoryPicker } from '@/components/CategoryPicker'
 import { FormInput } from '@/components/FormInput'
 import { HeaderButton } from '@/components/HeaderButton'
+import { LoadingView } from '@/components/StatusViews'
 import { applyApiErrors } from '@/lib/form-errors'
 import { txLabel, useDeleteTransaction, useUpdateTransaction } from '@/lib/mutations'
 import { useCategories, useTransaction } from '@/lib/queries'
@@ -26,7 +27,6 @@ const editSchema = z.object({
 })
 
 export default function EditTransactionScreen() {
-  const t = useTheme()
   const styles = useStyles()
   const router = useRouter()
   // Route params are always strings: "/transaction/42" → id = "42"
@@ -44,10 +44,10 @@ export default function EditTransactionScreen() {
       {tx.data ? (
         // key: another transaction gets a fresh form (useForm reads defaultValues only once)
         <EditForm key={tx.data.id} tx={tx.data} />
-      ) : tx.isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={t.colors.primary} />
-        </View>
+      ) : tx.isPending && tx.fetchStatus !== 'idle' ? (
+        // Loading, or waiting for the network (offline: 'paused', LoadingView says so).
+        // 'idle' + pending = the query is off (bad id in the URL) → the "not found" branch
+        <LoadingView />
       ) : (
         // Request failed (deleted on another phone, offline) or the id in the URL is bad
         <View style={styles.center}>

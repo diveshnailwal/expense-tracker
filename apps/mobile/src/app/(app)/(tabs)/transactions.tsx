@@ -6,7 +6,9 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 import { Button } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { EmptyState } from '@/components/EmptyState'
+import { OfflineBanner } from '@/components/OfflineBanner'
 import { SearchField } from '@/components/SearchField'
+import { LoadingView } from '@/components/StatusViews'
 import { TransactionRow } from '@/components/TransactionRow'
 import { groupByDay } from '@/lib/group-by-day'
 import { useTransactions } from '@/lib/queries'
@@ -67,11 +69,7 @@ export default function TransactionsScreen() {
   // mounted, so the keyboard doesn't close while results load.
   let body
   if (list.isPending) {
-    body = (
-      <View style={styles.center}>
-        <ActivityIndicator color={t.colors.primary} />
-      </View>
-    )
+    body = <LoadingView />
   } else if (!list.data) {
     // First page failed and nothing is cached
     body = (
@@ -161,6 +159,7 @@ export default function TransactionsScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.filters}>
+        <OfflineBanner />
         <View style={styles.searchRow}>
           <SearchField
             value={search}

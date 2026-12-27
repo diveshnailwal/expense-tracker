@@ -6,6 +6,7 @@ import { AccountRow } from '@/components/AccountRow'
 import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
 import { EmptyState } from '@/components/EmptyState'
+import { OfflineBanner } from '@/components/OfflineBanner'
 import { ErrorView, LoadingView } from '@/components/StatusViews'
 import { useAccounts, useSummary } from '@/lib/queries'
 import { makeStyles, useTheme } from '@/theme'
@@ -44,6 +45,8 @@ export default function AccountsScreen() {
         />
       }
     >
+      <OfflineBanner />
+
       {summary.data && (
         <View style={styles.total}>
           <Text style={styles.totalLabel}>Total balance</Text>

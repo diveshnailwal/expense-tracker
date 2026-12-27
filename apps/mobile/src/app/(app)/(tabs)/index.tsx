@@ -11,8 +11,11 @@ import { Card } from '@/components/Card'
 import { EmptyState } from '@/components/EmptyState'
 import { Fab, FAB_SIZE } from '@/components/Fab'
 import { Icon } from '@/components/Icon'
+import { OfflineBanner } from '@/components/OfflineBanner'
+import { LoadingView } from '@/components/StatusViews'
 import { TransactionRow } from '@/components/TransactionRow'
 import { useAuthStore } from '@/lib/auth-store'
+import { useIsOnline } from '@/lib/network'
 import { useBudgets, useSummary } from '@/lib/queries'
 import { makeStyles, useTheme, withAlpha } from '@/theme'
 import { icons, type IconName } from '@/theme/icons'
@@ -24,6 +27,7 @@ export default function HomeScreen() {
   const user = useAuthStore((s) => s.user)
   const summary = useSummary()
   const budgets = useBudgets(currentMonth())
+  const online = useIsOnline()
 
   // Own flag, not isRefetching: the spinner should show only when the user pulls,
   // not every time React Query refetches in the background (e.g. app comes to foreground)
@@ -34,14 +38,8 @@ export default function HomeScreen() {
     setRefreshing(false)
   }
 
-  // First load: nothing to show yet
-  if (summary.isPending) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={t.colors.primary} />
-      </View>
-    )
-  }
+  // First load: nothing to show yet (offline: LoadingView says so instead of spinning)
+  if (summary.isPending) return <LoadingView />
 
   // First load failed (offline / server down) and there's no cached data.
   // Not `isError`: a failed background refetch is also an error, but the old data is still there.
@@ -93,6 +91,8 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        <OfflineBanner />
+
         {/* Refresh failed but we still have data from before → show it, with a hint */}
         {summary.isError && <Text style={styles.stale}>Couldn't refresh. Showing saved data.</Text>}
 
@@ -100,7 +100,11 @@ export default function HomeScreen() {
 
         <Section title="Budgets" icon={icons.budget}>
           {budgets.isPending ? (
-            <ActivityIndicator color={t.colors.primary} style={styles.loading} />
+            online ? (
+              <ActivityIndicator color={t.colors.primary} style={styles.loading} />
+            ) : (
+              <Text style={styles.errorText}>Budgets load when you're back online</Text>
+            )
           ) : !budgets.data ? (
             // Only when nothing is cached: a failed refetch keeps showing the saved budgets
             <Text style={styles.errorText}>{toApiError(budgets.error).message}</Text>
@@ -145,7 +149,7 @@ export default function HomeScreen() {
                   accessibilityHint="Opens the transaction to edit"
                   style={({ pressed }) => pressed && styles.pressed}
                 >
-                  <TransactionRow transaction={tx} />
+                  <TransactionRow transaction={tx} pending={tx.id < 0} />
                 </Pressable>
               </Fragment>
             ))

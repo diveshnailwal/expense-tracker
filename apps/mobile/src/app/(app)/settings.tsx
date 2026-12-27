@@ -4,6 +4,7 @@ import { Button } from '@/components/Button'
 import { Card } from '@/components/Card'
 import { Icon } from '@/components/Icon'
 import { useAuthStore } from '@/lib/auth-store'
+import { countExpenses, usePendingExpenses } from '@/lib/network'
 import { logout } from '@/lib/session'
 import { makeStyles, useTheme, withAlpha } from '@/theme'
 import { icons } from '@/theme/icons'
@@ -14,11 +15,21 @@ export default function SettingsScreen() {
   const router = useRouter()
   // null when signed in offline (the profile couldn't be loaded)
   const user = useAuthStore((s) => s.user)
+  const pending = usePendingExpenses()
 
   const confirmLogout = () => {
-    Alert.alert('Log out?', "You'll need to log in again to see your expenses.", [
+    // Logging out wipes the cache, and with it expenses still waiting to be sent
+    const message =
+      pending > 0
+        ? `${countExpenses(pending)} haven't reached the server yet. Logging out deletes them from this phone.`
+        : "You'll need to log in again to see your expenses."
+    Alert.alert('Log out?', message, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => void logout() }
+      {
+        text: pending > 0 ? 'Log out anyway' : 'Log out',
+        style: 'destructive',
+        onPress: () => void logout()
+      }
     ])
   }
 

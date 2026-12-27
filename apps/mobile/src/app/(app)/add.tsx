@@ -1,4 +1,5 @@
 import { toApiError } from '@expense/api-client'
+import { randomUUID } from 'expo-crypto'
 import { Stack, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
@@ -54,7 +55,9 @@ export default function AddExpenseScreen() {
       amount: toAmount(amount),
       account,
       category,
-      date: new Date().toISOString()
+      date: new Date().toISOString(),
+      // Made once, here: every retry / resend of this expense carries the same id
+      clientId: randomUUID()
     })
     // Close right away: Home already shows the new row (optimistic update).
     // Offline: it waits on the phone and is sent once back online.

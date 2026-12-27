@@ -31,7 +31,15 @@ import { queryClient } from './query-client'
 // Whole objects (not just ids): the optimistic row on Home needs the names and colors.
 // `date` = when Save was tapped: an expense queued offline keeps that time, not the time it
 // reaches the server. A string, because a queued expense is saved to the phone as JSON.
-export type NewExpense = { amount: string; account: Account; category: Category; date: string }
+// `clientId` = a random id made once per expense (idempotency key): if the same save reaches
+// the server twice, the server answers with the first row instead of adding a second one.
+export type NewExpense = {
+  amount: string
+  account: Account
+  category: Category
+  date: string
+  clientId: string
+}
 
 // The summary endpoint returns this many recent transactions
 const RECENT_COUNT = 5
@@ -57,16 +65,24 @@ const createExpenseOptions = mutationOptions({
   // Offline → don't fail: wait (paused, saved with the cache) and send it when the phone is
   // back online. Every other mutation fails at once offline (default 'always', query-client.ts)
   networkMode: 'online',
+  // No answer / 5xx (server asleep, timeout, bad network): try again, up to 3 more times
+  // (after 1, 2, 4 s; if the phone went offline meanwhile, it waits for the network first).
+  // Safe only because of clientId: a try that did reach the server is not saved twice.
+  // 4xx (bad input, no access) won't fix itself → no retry.
+  retry: (failureCount, error) => {
+    const { status } = toApiError(error)
+    return (status === null || status >= 500) && failureCount < 3
+  },
 
-  mutationFn: ({ amount, account, category, date }: NewExpense) =>
+  mutationFn: ({ amount, account, category, date, clientId }: NewExpense) =>
     api.transactions.create({
       type: 'expense',
       amount,
       accountId: account.id,
       categoryId: category.id,
-      date: new Date(date)
+      date: new Date(date),
+      clientId
     }),
-
   // Runs before the request (offline too). Show the expense on Home immediately (optimistic update).
   onMutate: async (input) => {
     // A summary refetch already in flight would land after this and wipe the fake row

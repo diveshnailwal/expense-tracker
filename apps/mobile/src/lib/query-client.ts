@@ -26,7 +26,8 @@ export const queryClient = new QueryClient({
       }
     },
     mutations: {
-      // A failed "add expense" must not be silently sent twice
+      // A retried create could be saved twice (the first try may have reached the server).
+      // Only "add expense" retries: it has an idempotency key (clientId), see mutations.ts
       retry: false,
       // Offline → fail at once with "Could not reach the server" (as before), instead of
       // waiting for the network. Only "add expense" will opt in to waiting (10.3b)
